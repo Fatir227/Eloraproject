@@ -1,0 +1,937 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elara by Pragati — Everyday Demi-Fine Jewellery</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#A67C3D',
+        'accent-bright': '#D2A360',
+        'badge-bg': '#523B26',
+        'badge-text': '#FAF5EB',
+        'light-primary': '#432A15',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F2E4CE',
+        'light-on-primary-container': '#432A15',
+        'light-secondary': '#7C571B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEEDC',
+        'light-on-secondary-container': '#442B00',
+        'light-error': '#963A2A',
+        'light-on-error': '#FFFFFF',
+        'light-surface': '#FAF5EB',
+        'light-surface-container-lowest': '#FFFDF9',
+        'light-surface-container-low': '#F8F3E9',
+        'light-surface-container': '#F2E4CE',
+        'light-surface-container-high': '#EAE0CE',
+        'light-on-surface': '#432A15',
+        'light-on-surface-variant': '#6E553D',
+        'light-outline': '#81756C',
+        'light-outline-variant': '#E4D5BE',
+        'light-inverse-surface': '#3D2612',
+        'light-inverse-on-surface': '#FAF5EB',
+        'light-inverse-primary': '#D2A360',
+        'dark-primary': '#E7BFA1',
+        'dark-on-primary': '#442B16',
+        'dark-primary-container': '#432A15',
+        'dark-on-primary-container': '#FFEEDC',
+        'dark-secondary': '#F0BE78',
+        'dark-on-secondary': '#442B00',
+        'dark-secondary-container': '#614003',
+        'dark-on-secondary-container': '#FFEEDC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-surface': '#14130E',
+        'dark-surface-container-lowest': '#0F0E09',
+        'dark-surface-container-low': '#1D1C16',
+        'dark-surface-container': '#21201A',
+        'dark-surface-container-high': '#2B2A24',
+        'dark-on-surface': '#E7E2D8',
+        'dark-on-surface-variant': '#D3C4BA',
+        'dark-outline': '#9C8E85',
+        'dark-outline-variant': '#4F453D',
+        'dark-inverse-surface': '#E7E2D8',
+        'dark-inverse-on-surface': '#32302A',
+        'dark-inverse-primary': '#77583F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Cormorant Garamond"', 'sans-serif'],
+        'title': ['"Cormorant Garamond"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"PT Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '500' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.8px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '14px', letterSpacing: '1.6px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '12px', letterSpacing: '1.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between gap-6">
+      <!-- Brand Wordmark -->
+      <a href="#top" class="flex flex-col shrink-0">
+        <span class="font-display text-headline-md text-light-on-surface leading-none" data-design-text-token="headline-md">
+          Elara <em class="italic text-light-secondary">by Pragati</em>
+        </span>
+        <span class="font-label text-label-sm uppercase text-light-on-surface-variant mt-1" data-design-text-token="label-sm">
+          ELARABYPRAGATI.IN
+        </span>
+      </a>
+
+      <!-- Pill Search Bar -->
+      <div data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex-1 max-w-2xl flex items-center bg-light-surface-container-lowest border border-light-outline-variant rounded-full overflow-hidden">
+        <label class="flex items-center border-r border-light-outline-variant px-4 py-2 shrink-0">
+          <select id="category-filter" aria-label="Category" class="bg-transparent border-0 p-0 pr-6 font-body text-body-sm text-light-on-surface focus:ring-0 cursor-pointer">
+            <option value="all">Category</option>
+            <option value="necklace">Necklace</option>
+            <option value="earrings">Earrings</option>
+            <option value="hair">Hair</option>
+            <option value="bracelets">Bracelets</option>
+          </select>
+        </label>
+        <input id="search-input" type="search" placeholder="Search necklaces, earrings, bracelets..." class="flex-1 bg-transparent border-0 px-4 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+        <button type="button" aria-label="Search jewellery" class="bg-light-primary text-light-on-primary px-5 py-2.5 flex items-center justify-center hover:bg-light-on-surface-variant transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">search</span>
+        </button>
+      </div>
+
+      <!-- Wishlist & Bag Actions -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Wishlist" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-body-lg">favorite</span>
+          <span id="wishlist-count" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm flex items-center justify-center tabular-nums" data-design-text-token="label-sm">0</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Shopping Bag" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-body-lg">shopping_bag</span>
+          <span id="bag-count" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm flex items-center justify-center tabular-nums" data-design-text-token="label-sm">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav aria-label="Primary" class="max-w-7xl mx-auto px-4 md:px-8 pb-3 pt-1 flex flex-wrap items-center justify-center gap-4 md:gap-8">
+      <a href="#new-arrivals" class="font-label text-label-md uppercase text-light-on-surface border-b border-accent pb-1" data-design-text-token="label-md">ALL JEWELLERY</a>
+      <a href="#categories" class="font-label text-label-md uppercase text-light-on-surface-variant hover:text-light-on-surface pb-1 transition-colors duration-state-change" data-design-text-token="label-md">NECKLACE</a>
+      <a href="#new-arrivals" class="font-label text-label-md uppercase text-light-on-surface-variant hover:text-light-on-surface pb-1 transition-colors duration-state-change" data-design-text-token="label-md">EARRINGS</a>
+      <a href="#seasonal-edits" class="font-label text-label-md uppercase text-light-on-surface-variant hover:text-light-on-surface pb-1 transition-colors duration-state-change" data-design-text-token="label-md">HAIR</a>
+      <a href="#best-sellers" class="font-label text-label-md uppercase text-light-on-surface-variant hover:text-light-on-surface pb-1 transition-colors duration-state-change" data-design-text-token="label-md">BRACELETS</a>
+      <a href="#reviews" class="font-label text-label-md uppercase text-light-on-surface-variant hover:text-light-on-surface pb-1 transition-colors duration-state-change" data-design-text-token="label-md">REVIEWS</a>
+      <a href="#about" class="font-label text-label-md uppercase text-light-on-surface-variant hover:text-light-on-surface pb-1 transition-colors duration-state-change" data-design-text-token="label-md">ABOUT US</a>
+    </nav>
+  </header>
+
+  <main id="top" class="flex-1">
+    <!-- 1. Hero Split Section -->
+    <section class="grid grid-cols-1 md:grid-cols-2 min-h-[540px] border-b border-light-outline-variant">
+      <div class="bg-light-surface-container px-6 md:px-16 py-12 md:py-20 flex flex-col justify-center items-start gap-6">
+        <span class="font-label text-label-md uppercase text-light-secondary" data-design-text-token="label-md">ELARA BY PRAGATI</span>
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
+          A Touch of <em class="italic text-light-secondary block">Grace</em> in Every Piece
+        </h1>
+        <div class="w-12 h-px bg-accent"></div>
+        <p class="font-body text-body-lg text-light-on-surface-variant text-pretty" data-design-text-token="body-lg">
+          Timeless designs. Effortless elegance.
+        </p>
+        <div class="flex flex-wrap items-center gap-4 pt-2">
+          <a href="#new-arrivals" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 whitespace-nowrap bg-transparent text-light-on-surface px-7 py-3.5 rounded-none border border-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">SHOP NOW</span>
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a href="#new-arrivals" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center whitespace-nowrap bg-transparent text-light-on-surface px-7 py-3.5 rounded-none border border-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">NEW ARRIVALS</span>
+          </a>
+        </div>
+      </div>
+      <div class="relative bg-light-surface-container-high overflow-hidden">
+        <img src="images/image_1.png" alt="18k gold evil-eye drop hoop earrings on warm travertine stone" class="w-full h-full object-cover">
+      </div>
+    </section>
+
+    <!-- 2. Trust / Value Proposition Bar -->
+    <section class="bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-light-outline-variant">
+        <div class="py-7 px-6 text-center flex flex-col gap-1">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">18k Gold-Plated</span>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">EVERYDAY SHINE</span>
+        </div>
+        <div class="py-7 px-6 text-center flex flex-col gap-1">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Anti-Tarnish</span>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">WATERPROOF FINISH</span>
+        </div>
+        <div class="py-7 px-6 text-center flex flex-col gap-1">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Hypoallergenic</span>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">GENTLE ON SKIN</span>
+        </div>
+        <div class="py-7 px-6 text-center flex flex-col gap-1">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">PAN India</span>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">SHIPPING ACROSS INDIA</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Shop by Category -->
+    <section id="categories" class="max-w-7xl mx-auto px-4 md:px-8 py-16">
+      <div class="text-center max-w-xl mx-auto flex flex-col items-center gap-3 mb-12">
+        <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">SHOP BY CATEGORY</span>
+        <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Find your signature piece</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Tap a circle to browse that collection below.</p>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-8">
+        <a href="#new-arrivals" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center text-center gap-3">
+          <span class="w-px h-4 bg-accent"></span>
+          <div class="w-36 h-48 md:w-52 md:h-72 rounded-full overflow-hidden border border-light-outline-variant bg-light-surface-container">
+            <img src="images/image_2.png" alt="Gold pendant necklaces" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          </div>
+          <span class="w-px h-4 bg-accent"></span>
+          <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Necklace</h3>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">PENDANTS &amp; PEARLS</span>
+        </a>
+
+        <a href="#new-arrivals" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center text-center gap-3">
+          <span class="w-px h-4 bg-accent"></span>
+          <div class="w-36 h-48 md:w-52 md:h-72 rounded-full overflow-hidden border border-light-outline-variant bg-light-surface-container">
+            <img src="images/image_3.png" alt="Gold drop earrings" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          </div>
+          <span class="w-px h-4 bg-accent"></span>
+          <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Earrings</h3>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">HOOPS, STUDS &amp; DROPS</span>
+        </a>
+
+        <a href="#seasonal-edits" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center text-center gap-3">
+          <span class="w-px h-4 bg-accent"></span>
+          <div class="w-36 h-48 md:w-52 md:h-72 rounded-full overflow-hidden border border-light-outline-variant bg-light-surface-container">
+            <img src="images/image_4.png" alt="Pearl hair claws" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          </div>
+          <span class="w-px h-4 bg-accent"></span>
+          <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Hair</h3>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">CLAWS &amp; ACCENTS</span>
+        </a>
+
+        <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center text-center gap-3">
+          <span class="w-px h-4 bg-accent"></span>
+          <div class="w-36 h-48 md:w-52 md:h-72 rounded-full overflow-hidden border border-light-outline-variant bg-light-surface-container">
+            <img src="images/image_5.png" alt="Gold bangles and bracelets" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          </div>
+          <span class="w-px h-4 bg-accent"></span>
+          <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Bracelets</h3>
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">BANGLES &amp; STACKS</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 4. New Arrivals -->
+    <section id="new-arrivals" class="max-w-7xl mx-auto px-8 py-16">
+      <div class="text-center max-w-xl mx-auto flex flex-col items-center gap-3 mb-12">
+        <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">JUST LANDED</span>
+        <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">New Arrivals</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Fresh silhouettes in warm gold, pearl and crystal.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <!-- Product 1 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_1.png" alt="Nazara Evil-Eye Drops" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">BESTSELLER</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">EARRINGS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Nazara Evil-Eye Drops</h3>
+            <div class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹899</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹1,299</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">31% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Product 2 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_2.png" alt="Aurelia Circle Pendant" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">NEW</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">NECKLACE · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Aurelia Circle Pendant</h3>
+            <div class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹749</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹1,099</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">32% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Product 3 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_3.png" alt="Meher Gold Drop Studs" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">NEW</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">EARRINGS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meher Gold Drop Studs</h3>
+            <div class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm">star</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹649</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹899</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">28% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Product 4 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_6.png" alt="Sitara CZ Studs" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">TREND</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+            <div class="absolute inset-x-3 bottom-3 bg-light-surface-container-lowest py-2.5 text-center border border-light-outline-variant">
+              <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-on-surface">QUICK VIEW</span>
+            </div>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">EARRINGS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sitara CZ Studs</h3>
+            <div class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹549</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹799</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">31% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 bg-light-primary border border-light-primary text-light-on-primary font-label text-label-lg uppercase hover:bg-light-on-surface-variant transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. Best Sellers -->
+    <section id="best-sellers" class="max-w-7xl mx-auto px-8 py-16">
+      <div class="text-center max-w-xl mx-auto flex flex-col items-center gap-3 mb-12">
+        <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">MOST LOVED</span>
+        <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Best Sellers</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">The pieces everyone reaches for, day after day.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_1.png" alt="Nazara Evil-Eye Drops" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">BESTSELLER</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">EARRINGS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Nazara Evil-Eye Drops</h3>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹899</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹1,299</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">31% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_7.png" alt="Noor Freshwater Pearl Bracelet" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">LOVED</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">BRACELETS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Noor Pearl Bracelet</h3>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹699</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹999</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">30% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_6.png" alt="Sitara CZ Studs" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">TREND</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">EARRINGS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sitara CZ Studs</h3>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹549</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹799</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">31% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_5.png" alt="Tara Everyday Gold Bangles" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">ESSENTIAL</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">BRACELETS · SAMPLE</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tara Gold Bangles</h3>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹799</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹1,149</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">30% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. Reviews Section -->
+    <section id="reviews" class="max-w-7xl mx-auto px-8 py-16">
+      <div class="text-center max-w-xl mx-auto flex flex-col items-center gap-3 mb-12">
+        <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">REVIEW BOX</span>
+        <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Loved, worn &amp; reviewed</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Share your experience — your review appears here instantly in this demo.</p>
+        <span class="mt-1 px-4 py-1.5 rounded-full border border-dashed border-light-outline-variant font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">SAMPLE REVIEWS</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <!-- Review Cards Stack -->
+        <div id="reviews-list" class="flex flex-col gap-5">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant p-6 rounded-none flex flex-col gap-3">
+            <header class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </header>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">“Wore the evil-eye drops to a family function and got asked about them all evening. Light, shiny and so pretty with my saree!”</p>
+            <footer class="flex items-center justify-between pt-2">
+              <span data-design-text-token="body-sm" class="font-body font-bold text-body-sm text-light-on-surface">Ananya S.</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bengaluru · Sample review</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant p-6 rounded-none flex flex-col gap-3">
+            <header class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </header>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">“The pearl hair claw holds my thick hair all day without pulling. It looks far more expensive than it is.”</p>
+            <footer class="flex items-center justify-between pt-2">
+              <span data-design-text-token="body-sm" class="font-body font-bold text-body-sm text-light-on-surface">Priya M.</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Hubli · Sample review</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant p-6 rounded-none flex flex-col gap-3">
+            <header class="flex items-center gap-0.5 text-accent">
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-body-sm">star</span>
+            </header>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">“My hoops have survived showers and daily wear and still look new. Packaging felt like a little gift to myself.”</p>
+            <footer class="flex items-center justify-between pt-2">
+              <span data-design-text-token="body-sm" class="font-body font-bold text-body-sm text-light-on-surface">Kavya R.</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Pune · Sample review</span>
+            </footer>
+          </article>
+        </div>
+
+        <!-- Give Your Review Form -->
+        <form id="review-form" class="bg-light-surface-container p-8 border border-light-outline-variant rounded-none flex flex-col gap-5">
+          <div>
+            <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Give your review</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1" data-design-text-token="body-md">Tell us how your piece made you feel.</p>
+          </div>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-on-surface-variant">YOUR NAME</span>
+            <input id="review-name" type="text" placeholder="e.g. Ananya S." class="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-none px-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-on-surface-variant">CITY</span>
+            <input id="review-city" type="text" placeholder="e.g. Bengaluru" class="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-none px-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+          </label>
+
+          <div class="flex flex-col gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-on-surface-variant">YOUR RATING</span>
+            <div class="flex items-center gap-3 text-accent">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-on-surface-variant">YOUR REVIEW</span>
+            <textarea id="review-text" rows="4" placeholder="I wore it all day and..." class="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-none px-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0"></textarea>
+          </label>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full whitespace-nowrap bg-light-primary text-light-on-primary py-4 rounded-none font-label text-label-lg uppercase hover:bg-light-on-surface-variant transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">POST REVIEW</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 7. Seasonal Edits -->
+    <section id="seasonal-edits" class="max-w-7xl mx-auto px-4 md:px-8 py-16">
+      <div class="text-center max-w-xl mx-auto flex flex-col items-center gap-3 mb-8">
+        <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">SEASONAL EDITS</span>
+        <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Styled for the season</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Switch the edit, or type your own headings — they update live.</p>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-3">
+          <button type="button" data-edit="festive" class="edit-pill px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg uppercase">FESTIVE</button>
+          <button type="button" data-edit="wedding" class="edit-pill px-6 py-2.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg uppercase">WEDDING</button>
+          <button type="button" data-edit="everyday" class="edit-pill px-6 py-2.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg uppercase">EVERYDAY</button>
+        </div>
+      </div>
+
+      <div class="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
+        <label class="flex flex-col gap-2">
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">SECTION 3 HEADING</span>
+          <input id="sec3-input" type="text" value="The Festive Edit" class="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-none px-4 py-3 font-headline text-title-lg text-light-on-surface focus:border-light-primary focus:ring-0">
+        </label>
+        <label class="flex flex-col gap-2">
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">SECTION 4 HEADING</span>
+          <input id="sec4-input" type="text" value="Festive Favourites Under ₹999" class="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-none px-4 py-3 font-headline text-title-lg text-light-on-surface focus:border-light-primary focus:ring-0">
+        </label>
+      </div>
+
+      <div class="text-center flex flex-col gap-4 mb-10">
+        <h3 id="sec3-display" class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">The Festive Edit</h3>
+        <h3 id="sec4-display" class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Festive Favourites Under ₹999</h3>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_4.png" alt="Tara Pearl Hair Claw" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">GIFT PICK</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">HAIR · SAMPLE</span>
+            <h4 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tara Pearl Hair Claw</h4>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹499</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹699</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">29% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_7.png" alt="Noor Freshwater Pearl Bracelet" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">LOVED</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">BRACELETS · SAMPLE</span>
+            <h4 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Noor Pearl Bracelet</h4>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹699</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹999</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">30% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_5.png" alt="Tara Everyday Gold Bangles" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">BESTSELLER</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">BRACELETS · SAMPLE</span>
+            <h4 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tara Gold Bangles</h4>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹799</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹1,149</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">30% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-none flex flex-col h-full">
+          <div class="relative aspect-square bg-light-surface-container overflow-hidden">
+            <img src="images/image_8.png" alt="Zoya Emerald Crystal Drops" class="w-full h-full object-cover">
+            <span data-design-text-token="label-sm" class="absolute top-3 left-3 bg-badge-bg text-badge-text px-3 py-1 rounded-full font-label text-label-sm uppercase">FESTIVE</span>
+            <button type="button" aria-label="Save to wishlist" class="wishlist-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+              <span class="material-symbols-outlined text-body-md">favorite</span>
+            </button>
+          </div>
+          <div class="p-5 flex flex-col gap-2 flex-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-secondary">EARRINGS · SAMPLE</span>
+            <h4 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Zoya Emerald Drops</h4>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span data-design-text-token="body-lg" class="font-body font-bold text-body-lg text-light-on-surface">₹849</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through">₹1,199</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">29% off</span>
+            </div>
+            <footer class="pt-3 mt-auto">
+              <button type="button" class="add-bag-btn w-full py-3 border border-light-on-surface text-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">ADD TO BAG</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 8. About Section -->
+    <section id="about" class="max-w-7xl mx-auto px-4 md:px-8 py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div class="aspect-square bg-light-surface-container overflow-hidden">
+          <img src="images/image_2.png" alt="Everyday gold necklaces by Elara by Pragati" class="w-full h-full object-cover">
+        </div>
+
+        <div class="flex flex-col items-start gap-5">
+          <span class="font-label text-label-md uppercase text-light-on-surface-variant" data-design-text-token="label-md">ABOUT ELARA BY PRAGATI</span>
+          <h2 class="font-headline text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+            Everyday jewellery,<br><em class="italic text-light-secondary">made to be lived in.</em>
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Elara by Pragati brings together timeless design and effortless elegance — pieces that move with you from morning coffee to evening celebrations, without losing their shine.
+          </p>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Think warm gold tones, soft pearls and sparkling stones, chosen to layer beautifully and wear comfortably all day.
+          </p>
+
+          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div class="border-t border-light-outline-variant pt-3 flex items-center gap-2">
+              <span class="text-light-secondary">✦</span>
+              <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">18k gold-plated finish</span>
+            </div>
+            <div class="border-t border-light-outline-variant pt-3 flex items-center gap-2">
+              <span class="text-light-secondary">✦</span>
+              <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Waterproof &amp; anti-tarnish</span>
+            </div>
+            <div class="border-t border-light-outline-variant pt-3 flex items-center gap-2">
+              <span class="text-light-secondary">✦</span>
+              <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Hypoallergenic comfort</span>
+            </div>
+            <div class="border-t border-light-outline-variant pt-3 flex items-center gap-2">
+              <span class="text-light-secondary">✦</span>
+              <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">PAN India shipping</span>
+            </div>
+          </div>
+
+          <a href="#new-arrivals" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="mt-2 inline-flex items-center justify-center whitespace-nowrap bg-transparent text-light-on-surface px-7 py-3.5 rounded-none border border-light-on-surface font-label text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">SHOP THE COLLECTION</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 9. Dark Espresso Footer -->
+  <footer class="bg-light-inverse-surface text-light-inverse-on-surface">
+    <div class="max-w-7xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12">
+      <div class="flex flex-col gap-4">
+        <span class="font-display text-headline-md text-light-inverse-on-surface" data-design-text-token="headline-md">
+          Elara <em class="italic text-light-inverse-primary">by Pragati</em>
+        </span>
+        <p class="font-body text-body-md text-light-inverse-on-surface" data-design-text-token="body-md">
+          A touch of grace in every piece.<br>elarabypragati.in
+        </p>
+        <div class="flex items-center gap-3 pt-2">
+          <a href="#top" aria-label="Facebook" class="w-10 h-10 rounded-full border border-light-outline flex items-center justify-center text-light-inverse-on-surface hover:border-light-inverse-primary">
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">f</span>
+          </a>
+          <a href="#top" aria-label="Instagram" class="w-10 h-10 rounded-full border border-light-outline flex items-center justify-center text-light-inverse-on-surface hover:border-light-inverse-primary">
+            <span class="material-symbols-outlined text-body-md">photo_camera</span>
+          </a>
+          <a href="#top" aria-label="WhatsApp" class="w-10 h-10 rounded-full border border-light-outline flex items-center justify-center text-light-inverse-on-surface hover:border-light-inverse-primary">
+            <span class="material-symbols-outlined text-body-md">chat</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="font-label text-label-md uppercase text-light-inverse-primary mb-2" data-design-text-token="label-md">SHOP</h3>
+        <a href="#categories" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Necklaces</a>
+        <a href="#new-arrivals" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Earrings</a>
+        <a href="#seasonal-edits" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Hair Accessories</a>
+        <a href="#best-sellers" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Bracelets</a>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="font-label text-label-md uppercase text-light-inverse-primary mb-2" data-design-text-token="label-md">POLICIES</h3>
+        <a href="#top" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Privacy Policy</a>
+        <a href="#top" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Shipping Policy</a>
+        <a href="#top" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Return &amp; Refund Policy</a>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h3 class="font-label text-label-md uppercase text-light-inverse-primary mb-2" data-design-text-token="label-md">COMPANY</h3>
+        <a href="#about" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">About Us</a>
+        <a href="#about" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Contact Us</a>
+        <a href="#reviews" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Reviews</a>
+        <a href="#seasonal-edits" class="font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary" data-design-text-token="body-md">Seasonal Edits</a>
+      </div>
+    </div>
+
+    <div class="border-t border-light-outline">
+      <div class="max-w-7xl mx-auto px-8 py-6 flex items-center justify-between">
+        <span class="font-body text-body-sm text-light-inverse-on-surface" data-design-text-token="body-sm">© 2026 Elara by Pragati · elarabypragati.in</span>
+        <span class="font-body text-body-sm text-light-inverse-on-surface" data-design-text-token="body-sm">Demo front-end — sample products, prices, reviews &amp; policy text.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      let bagCount = 0;
+      let wishCount = 0;
+      const bagEl = document.getElementById('bag-count');
+      const wishEl = document.getElementById('wishlist-count');
+
+      document.querySelectorAll('.add-bag-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bagCount += 1;
+          bagEl.textContent = String(bagCount);
+          const span = btn.querySelector('span');
+          if (span) span.textContent = 'ADDED TO BAG';
+        });
+      });
+
+      document.querySelectorAll('.wishlist-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('data-liked') === 'true';
+          btn.setAttribute('data-liked', active ? 'false' : 'true');
+          wishCount += active ? -1 : 1;
+          wishEl.textContent = String(Math.max(0, wishCount));
+          const icon = btn.querySelector('.material-symbols-outlined');
+          if (icon) icon.style.fontVariationSettings = active ? "'FILL' 0" : "'FILL' 1";
+        });
+      });
+
+      const presets = {
+        festive: ['The Festive Edit', 'Festive Favourites Under ₹999'],
+        wedding: ['The Wedding Edit', 'Bridal & Bridesmaid Picks'],
+        everyday: ['The Everyday Edit', 'Minimal Staples Under ₹799']
+      };
+      const sec3In = document.getElementById('sec3-input');
+      const sec4In = document.getElementById('sec4-input');
+      const sec3Out = document.getElementById('sec3-display');
+      const sec4Out = document.getElementById('sec4-display');
+
+      document.querySelectorAll('.edit-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.edit-pill').forEach((p) => {
+            p.classList.remove('bg-light-primary', 'text-light-on-primary');
+            p.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+          });
+          pill.classList.add('bg-light-primary', 'text-light-on-primary');
+          pill.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+          const key = pill.getAttribute('data-edit');
+          if (presets[key]) {
+            sec3In.value = presets[key][0];
+            sec4In.value = presets[key][1];
+            sec3Out.textContent = presets[key][0];
+            sec4Out.textContent = presets[key][1];
+          }
+        });
+      });
+
+      sec3In.addEventListener('input', () => { sec3Out.textContent = sec3In.value || 'The Festive Edit'; });
+      sec4In.addEventListener('input', () => { sec4Out.textContent = sec4In.value || 'Festive Favourites Under ₹999'; });
+
+      const form = document.getElementById('review-form');
+      const list = document.getElementById('reviews-list');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('review-name').value.trim() || 'Guest';
+        const city = document.getElementById('review-city').value.trim() || 'India';
+        const text = document.getElementById('review-text').value.trim();
+        if (!text) return;
+        const card = document.createElement('article');
+        card.className = 'bg-light-surface-container-lowest border border-light-outline-variant p-6 rounded-none flex flex-col gap-3';
+        card.innerHTML = `<p class="font-body text-body-md text-light-on-surface">“${text.replace(/</g, '&lt;')}”</p><footer class="flex items-center justify-between pt-2"><span class="font-body font-bold text-body-sm text-light-on-surface">${name.replace(/</g, '&lt;')}</span><span class="font-body text-body-sm text-light-on-surface-variant">${city.replace(/</g, '&lt;')} · Just now</span></footer>`;
+        list.prepend(card);
+        form.reset();
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,32 @@
+export const INITIAL_REVIEWS = [
+  {
+    id: 'rev-1',
+    name: 'Ananya S.',
+    city: 'Bengaluru',
+    rating: 5,
+    text: 'Wore the evil-eye drops to a family function and got asked about them all evening. Light, shiny and so pretty with my saree!',
+    productId: 'nazara-evil-eye-drops',
+    isSample: true,
+    createdAt: '2026-12-02T10:00:00.000Z',
+  },
+  {
+    id: 'rev-2',
+    name: 'Priya M.',
+    city: 'Hubli',
+    rating: 5,
+    text: 'The pearl hair claw holds my thick hair all day without pulling. It looks far more expensive than it is.',
+    productId: 'tara-pearl-hair-claw',
+    isSample: true,
+    createdAt: '2026-12-05T14:30:00.000Z',
+  },
+  {
+    id: 'rev-3',
+    name: 'Kavya R.',
+    city: 'Pune',
+    rating: 4,
+    text: 'My hoops have survived showers and daily wear and still look new. Packaging felt like a little gift to myself.',
+    productId: 'meher-gold-drop-studs',
+    isSample: true,
+    createdAt: '2026-12-09T18:15:00.000Z',
+  },
+];
