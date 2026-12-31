@@ -5,7 +5,7 @@ export const SEASONAL_PRESETS = {
     id: 'festive',
     label: 'FESTIVE',
     sec3: 'The Festive Edit',
-    sec4: 'Festive Favourites Under ₹999',
+    sec4: 'Festive Favourites Under INR 999',
   },
   wedding: {
     id: 'wedding',
@@ -17,7 +17,7 @@ export const SEASONAL_PRESETS = {
     id: 'everyday',
     label: 'EVERYDAY',
     sec3: 'The Everyday Edit',
-    sec4: 'Minimal Staples Under ₹799',
+    sec4: 'Minimal Staples Under INR 799',
   },
 };
 
@@ -258,7 +258,7 @@ export const PRODUCTS = [
     name: 'Tara Pearl Hair Claw',
     shortName: 'Tara Pearl Claw',
     category: 'hair',
-    categoryLabel: 'HAIR',
+    categoryLabel: 'HAIR TIARA',
     badge: 'GIFT PICK',
     price: 499,
     mrp: 699,

@@ -29,7 +29,7 @@ export const POLICIES = {
       },
       {
         heading: 'Shipping Rates',
-        body: 'Enjoy complimentary standard shipping on orders of ₹999 or more. Orders below ₹999 carry a flat ₹79 shipping fee. Express Priority Delivery (2–3 business days) is available for ₹149, and Gift-Wrapped Courier for ₹199.',
+        body: 'Enjoy complimentary standard shipping on orders of INR 999 or more. Orders below INR 999 carry a flat INR 99 shipping fee. Self Pickup Service is also available, free of cost, at our Hubli location.',
       },
       {
         heading: 'Packaging & Protection',

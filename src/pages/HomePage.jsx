@@ -46,10 +46,6 @@ export default function HomePage() {
     [activeEdit]
   );
 
-  const handleSelectEdit = (key) => {
-    setActiveEdit(key);
-  };
-
   const handleReviewSubmit = (e) => {
     e.preventDefault();
     if (!reviewText.trim()) {
@@ -86,7 +82,7 @@ export default function HomePage() {
           <p className="font-body text-body-md md:text-body-lg text-light-on-surface-variant text-pretty">
             Timeless designs. Effortless elegance.
           </p>
-          <div className="w-full md:w-auto grid grid-cols-2 md:flex md:flex-wrap items-center gap-3 md:gap-4 pt-1 md:pt-2">
+          <div className="w-full md:w-auto grid grid-cols-1 md:flex md:flex-wrap items-center gap-3 md:gap-4 pt-1 md:pt-2">
             <Link
               to="/shop"
               className="inline-flex items-center justify-center gap-1.5 md:gap-2 whitespace-nowrap bg-transparent text-light-on-surface px-3 py-3 md:px-7 md:py-3.5 rounded-none border border-light-on-surface font-label text-label-sm md:text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change"
@@ -96,16 +92,6 @@ export default function HomePage() {
                 arrow_forward
               </span>
             </Link>
-            <a
-              href="#new-arrivals"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('new-arrivals')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="inline-flex items-center justify-center whitespace-nowrap bg-transparent text-light-on-surface px-3 py-3 md:px-7 md:py-3.5 rounded-none border border-light-on-surface font-label text-label-sm md:text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change"
-            >
-              <span>NEW ARRIVALS</span>
-            </a>
           </div>
         </div>
         <div className="order-1 md:order-2 relative aspect-square md:aspect-auto bg-light-surface-container-high overflow-hidden">
@@ -121,7 +107,7 @@ export default function HomePage() {
       <section className="bg-light-surface-container-lowest border-b border-light-outline-variant">
         <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-light-outline-variant">
           <div className="py-4 px-3 md:py-7 md:px-6 text-center flex flex-col gap-0.5 md:gap-1">
-            <span className="font-title text-title-md text-light-on-surface">18k Gold-Plated</span>
+            <span className="font-title text-title-md text-light-on-surface">316L Stainless Steel</span>
             <span className="font-label text-label-sm md:text-label-md uppercase text-light-on-surface-variant">
               EVERYDAY SHINE
             </span>
@@ -396,27 +382,6 @@ export default function HomePage() {
           <p className="hidden md:block font-body text-body-md text-light-on-surface-variant">
             Curated pieces for every celebration and everyday moment.
           </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 pt-2 md:pt-3">
-            {Object.values(SEASONAL_PRESETS).map((preset) => {
-              const isActive = activeEdit === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleSelectEdit(preset.id)}
-                  aria-pressed={isActive}
-                  className={`px-4 py-2 md:px-6 md:py-2.5 rounded-full font-label text-label-sm md:text-label-lg uppercase transition-colors duration-state-change ${
-                    isActive
-                      ? 'bg-light-primary text-light-on-primary border border-light-primary'
-                      : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         <div className="text-center flex flex-col gap-2 md:gap-3 mb-6 md:mb-10">
@@ -503,12 +468,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            <Link
-              to="/shop"
-              className="mt-1 md:mt-2 inline-flex items-center justify-center whitespace-nowrap bg-transparent text-light-on-surface px-6 py-3 md:px-7 md:py-3.5 rounded-none border border-light-on-surface font-label text-label-sm md:text-label-lg uppercase hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change"
-            >
-              SHOP THE COLLECTION
-            </Link>
           </div>
         </div>
       </section>

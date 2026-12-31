@@ -8,7 +8,7 @@ const NAV_ITEMS = [
   { id: 'all', label: 'ALL JEWELLERY', to: '/shop' },
   { id: 'necklace', label: 'NECKLACE', to: '/shop/necklace' },
   { id: 'earrings', label: 'EARRINGS', to: '/shop/earrings' },
-  { id: 'hair', label: 'HAIR', to: '/shop/hair' },
+  { id: 'hair', label: 'HAIR TIARA', to: '/shop/hair' },
   { id: 'bracelets', label: 'BRACELETS', to: '/shop/bracelets' },
   { id: 'reviews', label: 'REVIEWS', section: 'reviews' },
   { id: 'about', label: 'ABOUT US', section: 'about' },

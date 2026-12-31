@@ -1,10 +1,6 @@
 export function formatINR(amount) {
   const num = Number(amount) || 0;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(num);
+  return `INR ${Math.round(num).toLocaleString('en-IN')}`;
 }
 
 export function getDiscountPercent(price, mrp) {

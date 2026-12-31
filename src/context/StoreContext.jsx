@@ -30,9 +30,10 @@ export function StoreProvider({ children }) {
   const [appliedCouponCode, setAppliedCouponCode] = useState(() =>
     readStorage(STORAGE_KEYS.coupon, '')
   );
-  const [shippingMethod, setShippingMethod] = useState(() =>
-    readStorage(STORAGE_KEYS.shipping, 'standard')
-  );
+  const [shippingMethod, setShippingMethod] = useState(() => {
+    const stored = readStorage(STORAGE_KEYS.shipping, 'standard');
+    return SHIPPING_OPTIONS.some((s) => s.id === stored) ? stored : 'standard';
+  });
   const [users, setUsers] = useState(() => readStorage(STORAGE_KEYS.users, INITIAL_USERS));
   const [currentUserId, setCurrentUserId] = useState(() =>
     readStorage(STORAGE_KEYS.session, null)
@@ -409,7 +410,7 @@ export function StoreProvider({ children }) {
         SHIPPING_OPTIONS.find((s) => s.id === shippingMethod) || SHIPPING_OPTIONS[0];
       const orderId = generateOrderId();
       const etaDate = new Date();
-      etaDate.setDate(etaDate.getDate() + (shippingMethod === 'express' ? 3 : 5));
+      etaDate.setDate(etaDate.getDate() + (shippingMethod === 'pickup' ? 1 : 5));
       const estimatedDelivery = new Intl.DateTimeFormat('en-IN', {
         day: 'numeric',
         month: 'short',

@@ -39,8 +39,8 @@ export const CATEGORIES = [
   },
   {
     id: 'hair',
-    name: 'Hair',
-    label: 'HAIR',
+    name: 'Hair Tiara',
+    label: 'HAIR TIARA',
     subtitle: 'CLAWS & ACCENTS',
     description: 'Pearl-studded claw clips and timeless gold accents that hold securely without pulling.',
     image: img4,

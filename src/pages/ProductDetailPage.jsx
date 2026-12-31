@@ -138,7 +138,7 @@ export default function ProductDetailPage() {
       title: 'PAN India Shipping & Returns',
       content: (
         <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
-          Complimentary standard shipping on orders of ₹999 or more (₹79 below ₹999). Dispatched
+          Complimentary standard shipping on orders of INR 999 or more (INR 99 below INR 999). Dispatched
           within 24–48 hours with 4–6 business day PAN India delivery. Easy 7-day exchanges on unworn
           pieces.
         </p>
@@ -371,7 +371,7 @@ export default function ProductDetailPage() {
               <span className="text-light-secondary">✦</span> Hypoallergenic comfort
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-light-secondary">✦</span> Free shipping over ₹999
+              <span className="text-light-secondary">✦</span> Free shipping over INR 999
             </div>
           </div>
 

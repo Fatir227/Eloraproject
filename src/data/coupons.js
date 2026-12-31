@@ -11,7 +11,7 @@ export const COUPONS = [
   },
   {
     code: 'FIRST150',
-    description: '₹150 off on orders above ₹999',
+    description: 'INR 150 off on orders above INR 999',
     type: 'flat',
     value: 150,
     minSubtotal: 999,
@@ -19,7 +19,7 @@ export const COUPONS = [
   },
   {
     code: 'FESTIVE20',
-    description: '20% off on festive orders above ₹1,499',
+    description: '20% off on festive orders above INR 1,499',
     type: 'percent',
     value: 20,
     minSubtotal: 1499,
@@ -32,24 +32,16 @@ export const SHIPPING_OPTIONS = [
     id: 'standard',
     label: 'Standard PAN India Shipping',
     eta: '4–6 business days',
-    description: 'Free on orders ₹999 and above',
-    baseCost: 79,
+    description: 'Free on orders INR 999 and above',
+    baseCost: 99,
     freeAbove: FREE_SHIPPING_THRESHOLD,
   },
   {
-    id: 'express',
-    label: 'Express Priority Delivery',
-    eta: '2–3 business days',
-    description: 'Dispatched same day before 2 PM IST',
-    baseCost: 149,
-    freeAbove: null,
-  },
-  {
-    id: 'gift',
-    label: 'Gift-Wrapped Courier',
-    eta: '3–5 business days',
-    description: 'Signature ivory box, ribbon & handwritten note',
-    baseCost: 199,
+    id: 'pickup',
+    label: 'Self Pickup Service',
+    eta: 'Ready in 1–2 days',
+    description: 'Pick up your order at our Hubli store',
+    baseCost: 0,
     freeAbove: null,
   },
 ];
@@ -58,7 +50,6 @@ export const PAYMENT_METHODS = [
   { id: 'upi', label: 'UPI (GPay, PhonePe, Paytm)', note: 'Instant mock verification' },
   { id: 'card', label: 'Credit / Debit Card', note: 'Visa, Mastercard, RuPay (demo)' },
   { id: 'netbanking', label: 'Net Banking', note: 'All major Indian banks (demo)' },
-  { id: 'cod', label: 'Cash on Delivery', note: 'Pay when your parcel arrives' },
 ];
 
 export function evaluateCoupon(code, subtotal) {
@@ -73,7 +64,7 @@ export function evaluateCoupon(code, subtotal) {
   if (subtotal < coupon.minSubtotal) {
     return {
       valid: false,
-      message: `${coupon.code} requires a minimum bag value of ₹${coupon.minSubtotal.toLocaleString('en-IN')}.`,
+      message: `${coupon.code} requires a minimum bag value of INR ${coupon.minSubtotal.toLocaleString('en-IN')}.`,
     };
   }
   let discount = coupon.type === 'percent' ? Math.round((subtotal * coupon.value) / 100) : coupon.value;
@@ -82,7 +73,7 @@ export function evaluateCoupon(code, subtotal) {
     valid: true,
     coupon,
     discount,
-    message: `${coupon.code} applied — you save ₹${discount.toLocaleString('en-IN')}.`,
+    message: `${coupon.code} applied — you save INR ${discount.toLocaleString('en-IN')}.`,
   };
 }
 
