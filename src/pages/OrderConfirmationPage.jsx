@@ -17,10 +17,10 @@ export default function OrderConfirmationPage() {
           We couldn’t find an order matching <span className="font-mono">{orderId}</span> in local storage.
         </p>
         <Link
-          to="/account"
+          to="/shop"
           className="mt-2 px-7 py-3 bg-light-primary text-light-on-primary font-label text-label-sm uppercase hover:bg-light-on-surface-variant"
         >
-          VIEW ORDER HISTORY
+          CONTINUE SHOPPING
         </Link>
       </div>
     );
@@ -40,7 +40,7 @@ export default function OrderConfirmationPage() {
             Thank you, {order.customer.name.split(' ')[0]}.
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-            Your mock order has been saved locally. We’ve prepared your summary below.
+            Your order is confirmed. Save your order ID below — confirmation and tracking updates are sent via email and WhatsApp.
           </p>
           <div className="mt-2 px-4 py-2 bg-light-surface-container border border-light-outline-variant font-mono text-body-md text-light-on-surface">
             ORDER ID: {order.id}
@@ -136,7 +136,7 @@ export default function OrderConfirmationPage() {
             </span>
           </div>
           <div className="flex justify-between font-bold text-title-lg text-light-on-surface border-t border-light-outline-variant pt-3 mt-1">
-            <span>Total Paid (Mock)</span>
+            <span>Total Paid</span>
             <span className="tabular-nums">{formatINR(order.total)}</span>
           </div>
         </div>
@@ -147,12 +147,6 @@ export default function OrderConfirmationPage() {
             className="flex-1 py-3.5 text-center bg-light-primary text-light-on-primary font-label text-label-sm uppercase hover:bg-light-on-surface-variant transition-colors duration-state-change"
           >
             CONTINUE SHOPPING
-          </Link>
-          <Link
-            to="/account"
-            className="flex-1 py-3.5 text-center border border-light-on-surface text-light-on-surface font-label text-label-sm uppercase hover:bg-light-surface-container transition-colors duration-state-change"
-          >
-            VIEW ORDER HISTORY
           </Link>
         </div>
       </div>

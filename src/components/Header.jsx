@@ -15,7 +15,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Header() {
-  const { bagCount, wishlistCount, currentUser, setIsBagOpen, setIsWishlistOpen } = useStore();
+  const { bagCount, wishlistCount, setIsBagOpen, setIsWishlistOpen } = useStore();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -231,19 +231,6 @@ export default function Header() {
               {bagCount}
             </span>
           </button>
-
-          <Link
-            to="/account"
-            aria-label={currentUser ? `Account (${currentUser.name})` : 'Sign in or Account'}
-            title={currentUser ? currentUser.name : 'Account'}
-            className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors duration-state-change ${
-              currentUser
-                ? 'bg-light-surface-container border-accent text-light-primary'
-                : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface hover:border-light-primary'
-            }`}
-          >
-            <span className="material-symbols-outlined text-body-lg">person</span>
-          </Link>
         </div>
       </div>
 
@@ -314,17 +301,6 @@ export default function Header() {
                 {bagCount}
               </span>
             </button>
-            <Link
-              to="/account"
-              aria-label="Account"
-              className={`inline-flex items-center justify-center w-9 h-9 rounded-full border ${
-                currentUser
-                  ? 'bg-light-surface-container border-accent text-light-primary'
-                  : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface'
-              }`}
-            >
-              <span className="material-symbols-outlined text-body-md">person</span>
-            </Link>
           </div>
         </div>
 

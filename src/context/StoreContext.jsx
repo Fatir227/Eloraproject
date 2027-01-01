@@ -8,6 +8,7 @@ import {
   evaluateCoupon,
 } from '../data/coupons';
 import { generateOrderId, readStorage, writeStorage } from '../utils/format';
+import { normalizeApiProduct, storefrontFetch } from '../utils/api';
 
 const StoreContext = createContext(null);
 
@@ -24,6 +25,7 @@ const STORAGE_KEYS = {
 };
 
 export function StoreProvider({ children }) {
+  const [products, setProducts] = useState(PRODUCTS);
   const [cart, setCart] = useState(() => readStorage(STORAGE_KEYS.cart, []));
   const [wishlist, setWishlist] = useState(() => readStorage(STORAGE_KEYS.wishlist, []));
   const [reviews, setReviews] = useState(() => readStorage(STORAGE_KEYS.reviews, INITIAL_REVIEWS));
@@ -60,6 +62,43 @@ export function StoreProvider({ children }) {
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [toasts, setToasts] = useState([]);
 
+  // Hydrate products and approved reviews from backend API (falls back to mock data if API offline)
+  useEffect(() => {
+    let active = true;
+    storefrontFetch('/api/products')
+      .then((res) => {
+        if (active && Array.isArray(res?.products) && res.products.length > 0) {
+          setProducts(res.products.map(normalizeApiProduct));
+        }
+      })
+      .catch(() => {
+        // Keep bundled mock PRODUCTS fallback until backend is running
+      });
+    storefrontFetch('/api/reviews')
+      .then((res) => {
+        if (active && Array.isArray(res?.reviews) && res.reviews.length > 0) {
+          setReviews(
+            res.reviews.map((r) => ({
+              id: `rev-${r.id}`,
+              name: r.name,
+              city: '',
+              rating: r.rating,
+              text: r.text,
+              productId: r.product_id,
+              isSample: false,
+              createdAt: r.created_at,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Keep local mock reviews fallback until backend is running
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Persist slices to localStorage
   useEffect(() => writeStorage(STORAGE_KEYS.cart, cart), [cart]);
   useEffect(() => writeStorage(STORAGE_KEYS.wishlist, wishlist), [wishlist]);
@@ -92,7 +131,7 @@ export function StoreProvider({ children }) {
   const cartItems = useMemo(() => {
     return cart
       .map((entry) => {
-        const product = PRODUCTS.find((p) => p.id === entry.productId);
+        const product = products.find((p) => p.id === entry.productId) || PRODUCTS.find((p) => p.id === entry.productId);
         if (!product) return null;
         const variant =
           product.variants.find((v) => v.id === entry.variantId) || product.variants[0];
@@ -111,7 +150,7 @@ export function StoreProvider({ children }) {
         };
       })
       .filter(Boolean);
-  }, [cart]);
+  }, [cart, products]);
 
   const bagCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -262,23 +301,35 @@ export function StoreProvider({ children }) {
     [wishlist, showToast]
   );
 
-  // Reviews
+  // Reviews (submits to backend API; falls back to local state if API offline)
   const addReview = useCallback(
     ({ name, city, rating, text, productId = null }) => {
       const trimmed = String(text || '').trim();
       if (!trimmed) return false;
-      const entry = {
-        id: `rev-${Date.now()}`,
-        name: String(name || '').trim() || 'Guest',
-        city: String(city || '').trim() || 'India',
-        rating: Math.min(5, Math.max(1, Number(rating) || 5)),
-        text: trimmed,
-        productId,
-        isSample: false,
-        createdAt: new Date().toISOString(),
-      };
-      setReviews((prev) => [entry, ...prev]);
-      showToast('Thank you — your review has been posted.');
+      const cleanName = String(name || '').trim() || 'Guest';
+      const cleanRating = Math.min(5, Math.max(1, Number(rating) || 5));
+
+      storefrontFetch('/api/reviews', {
+        method: 'POST',
+        body: { name: cleanName, rating: cleanRating, text: trimmed, product_id: productId },
+      })
+        .then(() => {
+          showToast('Thank you — your review has been submitted for approval.');
+        })
+        .catch(() => {
+          const entry = {
+            id: `rev-${Date.now()}`,
+            name: cleanName,
+            city: String(city || '').trim() || 'India',
+            rating: cleanRating,
+            text: trimmed,
+            productId,
+            isSample: false,
+            createdAt: new Date().toISOString(),
+          };
+          setReviews((prev) => [entry, ...prev]);
+          showToast('Thank you — your review has been posted locally (API offline).');
+        });
       return true;
     },
     [showToast]
@@ -402,7 +453,18 @@ export function StoreProvider({ children }) {
     [currentUserId, showToast]
   );
 
-  // Orders
+  // Save verified backend order confirmation locally for immediate screen render
+  const saveConfirmedOrder = useCallback(
+    (confirmedOrder) => {
+      if (!confirmedOrder) return;
+      setOrders((prev) => [confirmedOrder, ...prev.filter((o) => o.id !== confirmedOrder.id)]);
+      clearCart();
+      showToast(`Order ${confirmedOrder.id} confirmed!`);
+    },
+    [clearCart, showToast]
+  );
+
+  // Orders (legacy mock fallback retained for local offline testing only)
   const placeOrder = useCallback(
     ({ customer, address, paymentMethod, paymentLabel, giftNote }) => {
       if (cartItems.length === 0) return null;
@@ -470,7 +532,7 @@ export function StoreProvider({ children }) {
   }, [orders, currentUserId]);
 
   const value = {
-    products: PRODUCTS,
+    products,
     cartItems,
     bagCount,
     subtotal,
@@ -505,6 +567,7 @@ export function StoreProvider({ children }) {
     orders,
     userOrders,
     placeOrder,
+    saveConfirmedOrder,
     checkoutDraft,
     setCheckoutDraft,
     isBagOpen,
