@@ -11,6 +11,32 @@ function createTransporter() {
   });
 }
 
+export function isEmailConfigured() {
+  const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
+  return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
+}
+
+export async function sendAdminPasswordResetEmail(to, resetUrl) {
+  const transporter = createTransporter();
+  if (!transporter) return { sent: false, reason: 'smtp_not_configured' };
+
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    to,
+    subject: 'Reset your ELARA Admin password',
+    text: `Hi,\n\nWe received a request to reset your ELARA Admin password.\n\nOpen this link to set a new password (valid for 30 minutes):\n${resetUrl}\n\nIf you did not ask for this, ignore this email. Your password stays the same.\n\n— Elara by Pragati`,
+    html: `<div style="font-family:Georgia,serif;color:#432a15;max-width:560px;margin:auto;padding:24px;border:1px solid #e4d5be;background:#fffdf9;">
+      <h2 style="margin:0 0 8px;">Reset your password</h2>
+      <p style="font-family:sans-serif;font-size:14px;color:#6e553d;">We received a request to reset your ELARA Admin password. This link is valid for 30 minutes.</p>
+      <p style="margin:20px 0;"><a href="${resetUrl}" style="display:inline-block;background:#432a15;color:#fff;text-decoration:none;padding:12px 20px;font-family:sans-serif;font-size:13px;">Set a new password</a></p>
+      <p style="font-family:sans-serif;font-size:12px;color:#6e553d;">If the button does not work, open this link:<br/><br/>${resetUrl}</p>
+      <p style="font-family:sans-serif;font-size:12px;color:#6e553d;">If you did not ask for this, ignore this email. Your password stays the same.</p>
+    </div>`,
+  });
+
+  return { sent: true };
+}
+
 export async function sendOrderConfirmationEmail(order, items = []) {
   const transporter = createTransporter();
   if (!transporter) {

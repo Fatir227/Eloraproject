@@ -1,5 +1,43 @@
 export const API_BASE = import.meta.env?.VITE_API_BASE_URL || '';
 
+const USER_TOKEN_KEY = 'elara_user_token';
+const USER_KEY = 'elara_user';
+
+export function getUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getUserToken() {
+  try {
+    return localStorage.getItem(USER_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveUserSession(token, user) {
+  try {
+    if (token) localStorage.setItem(USER_TOKEN_KEY, token);
+    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearUserSession() {
+  try {
+    localStorage.removeItem(USER_TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function resolveMediaUrl(url) {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;

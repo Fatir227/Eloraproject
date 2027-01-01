@@ -9,9 +9,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import pool from './db.js';
-import { requireAuth, signToken } from './middleware/auth.js';
+import { requireAuth, requireUserAuth, signToken, signUserToken } from './middleware/auth.js';
 import { createRazorpayOrder, verifyRazorpaySignature } from './services/razorpay.js';
-import { sendOrderConfirmationEmail, sendOrderConfirmationWhatsApp } from './services/notifications.js';
+import {
+  isEmailConfigured,
+  sendAdminPasswordResetEmail,
+  sendOrderConfirmationEmail,
+  sendOrderConfirmationWhatsApp,
+} from './services/notifications.js';
 
 dotenv.config();
 
@@ -426,6 +431,69 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
 });
 
 /* =========================================================
+ * STOREFRONT USER AUTH (register / login, bcrypt hashed passwords)
+ * ======================================================= */
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Please wait a few minutes and try again.' },
+});
+
+app.post('/api/users/register', authLimiter, async (req, res, next) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    if (!name || name.length > 120) return res.status(400).json({ error: 'Valid name is required.' });
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Valid email address is required.' });
+    if (password.length < 6 || password.length > 100) {
+      return res.status(400).json({ error: 'Password must be 6 to 100 characters.' });
+    }
+    const [existing] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
+    if (existing[0]) return res.status(409).json({ error: 'An account with this email already exists.' });
+    const passwordHash = await bcrypt.hash(password, 10);
+    const [result] = await pool.query(
+      'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
+      [name, email, passwordHash]
+    );
+    const user = { id: result.insertId, name, email };
+    return res.status(201).json({ token: signUserToken(user), user });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'An account with this email already exists.' });
+    return next(err);
+  }
+});
+
+app.post('/api/users/login', authLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
+    const [rows] = await pool.query('SELECT id, name, email, password_hash FROM users WHERE email = ? LIMIT 1', [email]);
+    const user = rows[0];
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    return res.json({ token: signUserToken(user), user: { id: user.id, name: user.name, email: user.email } });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.get('/api/users/me', requireUserAuth, async (req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT id, name, email FROM users WHERE id = ? LIMIT 1', [req.user.id]);
+    if (!rows[0]) return res.status(401).json({ error: 'Account not found.' });
+    return res.json({ user: rows[0] });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/* =========================================================
  * PROTECTED ADMIN ROUTES (single admin JWT auth only)
  * ======================================================= */
 
@@ -469,6 +537,69 @@ app.post('/api/admin/change-password', requireAuth, async (req, res, next) => {
     }
     const nextHash = await bcrypt.hash(newPassword, 10);
     await pool.query('UPDATE admin SET password_hash = ? WHERE id = ?', [nextHash, admin.id]);
+    return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+function hashResetToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
+// Admin forgot password: sends a one-time reset link to the registered admin email
+app.post('/api/admin/forgot-password', authLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Valid email address is required.' });
+    if (!isEmailConfigured()) {
+      return res.status(503).json({
+        error: 'Email sending is not set up. Add SMTP values in server/.env, then try again.',
+      });
+    }
+    const [rows] = await pool.query('SELECT id, email FROM admin WHERE LOWER(email) = ? LIMIT 1', [email]);
+    const admin = rows[0];
+    if (admin) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+      await pool.query('UPDATE password_resets SET used = 1 WHERE admin_id = ? AND used = 0', [admin.id]);
+      await pool.query(
+        'INSERT INTO password_resets (admin_id, token_hash, expires_at) VALUES (?, ?, ?)',
+        [admin.id, hashResetToken(token), expiresAt]
+      );
+      const base = (process.env.FRONTEND_URL || req.headers.origin || 'http://localhost:5173').replace(/\/+$/, '');
+      const resetUrl = `${base}/#/admin/reset-password?token=${token}`;
+      const result = await sendAdminPasswordResetEmail(admin.email, resetUrl);
+      if (!result.sent) {
+        return res.status(503).json({ error: 'Email sending is not set up. Add SMTP values in server/.env, then try again.' });
+      }
+    }
+    return res.json({ ok: true, message: 'If this email is the admin email, a reset link has been sent.' });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin reset password using the token from the email link
+app.post('/api/admin/reset-password', authLimiter, async (req, res, next) => {
+  try {
+    const token = String(req.body.token || '').trim();
+    const newPassword = String(req.body.newPassword || '');
+    if (!token) return res.status(400).json({ error: 'Reset link is invalid.' });
+    if (newPassword.length < 6 || newPassword.length > 100) {
+      return res.status(400).json({ error: 'Password must be 6 to 100 characters.' });
+    }
+    const [rows] = await pool.query(
+      'SELECT id, admin_id, expires_at, used FROM password_resets WHERE token_hash = ? ORDER BY id DESC LIMIT 1',
+      [hashResetToken(token)]
+    );
+    const reset = rows[0];
+    if (!reset || reset.used || new Date(reset.expires_at).getTime() < Date.now()) {
+      return res.status(400).json({ error: 'This reset link is invalid or has expired. Please request a new one.' });
+    }
+    const nextHash = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE admin SET password_hash = ? WHERE id = ?', [nextHash, reset.admin_id]);
+    await pool.query('UPDATE password_resets SET used = 1 WHERE admin_id = ?', [reset.admin_id]);
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
@@ -919,7 +1050,12 @@ app.put('/api/admin/content/general/:slot', requireAuth, upload.single('image'),
 
 app.use((err, _req, res, _next) => {
   console.error(err);
-  res.status(err.status || 500).json({ error: err.message || 'Server error.' });
+  const code = err.code || '';
+  const isDbDown = ['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'PROTOCOL_CONNECTION_LOST'].includes(code);
+  if (isDbDown) {
+    return res.status(503).json({ error: 'Database is not reachable. Check that MySQL is running and the DB settings in server/.env are correct.' });
+  }
+  return res.status(err.status || 500).json({ error: err.message || 'Server error.' });
 });
 
 const port = Number(process.env.PORT) || 4000;

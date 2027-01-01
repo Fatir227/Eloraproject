@@ -27,7 +27,7 @@ async function seed() {
 
   // Single admin account
   const email = (process.env.ADMIN_EMAIL || 'admin@elarabypragati.in').trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || 'admin123';
+  const password = process.env.ADMIN_PASSWORD || 'Admin@Elara';
   const [existing] = await pool.query('SELECT id FROM admin LIMIT 1');
   if (existing.length === 0) {
     const hash = await bcrypt.hash(password, 10);

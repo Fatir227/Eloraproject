@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PRODUCTS } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../utils/format';
+import { clearUserSession, getUser } from '../utils/api';
 
 const NAV_ITEMS = [
   { id: 'all', label: 'ALL JEWELLERY', to: '/shop' },
@@ -16,6 +17,7 @@ const NAV_ITEMS = [
 
 export default function Header() {
   const { bagCount, wishlistCount, setIsBagOpen, setIsWishlistOpen } = useStore();
+  const [user, setUser] = useState(() => getUser());
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -196,6 +198,28 @@ export default function Header() {
 
         {/* Wishlist, Bag & Account Actions */}
         <div className="flex items-center gap-3 shrink-0">
+          {user ? (
+            <button
+              type="button"
+              onClick={() => {
+                clearUserSession();
+                setUser(null);
+              }}
+              title={`Logout ${user.name}`}
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm uppercase text-light-on-surface hover:border-light-primary transition-colors"
+            >
+              <span className="material-symbols-outlined text-body-lg">person</span>
+              {user.name.split(' ')[0]} · Logout
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              aria-label="Login"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change"
+            >
+              <span className="material-symbols-outlined text-body-lg">person</span>
+            </Link>
+          )}
           <button
             data-component-id="button-icon"
             data-component-type="button"
@@ -279,6 +303,27 @@ export default function Header() {
           </Link>
 
           <div className="flex items-center gap-2 shrink-0">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  clearUserSession();
+                  setUser(null);
+                }}
+                aria-label="Logout"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface"
+              >
+                <span className="material-symbols-outlined text-body-md">logout</span>
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                aria-label="Login"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface"
+              >
+                <span className="material-symbols-outlined text-body-md">person</span>
+              </Link>
+            )}
             <button
               type="button"
               aria-label={`Wishlist (${wishlistCount} items)`}

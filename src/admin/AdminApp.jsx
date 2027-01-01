@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { apiFetch, getToken, setToken } from './api';
 import AdminLayout from './AdminLayout';
 import LoginPage from './pages/LoginPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import ProductsPage from './pages/ProductsPage';
 import InventoryPage from './pages/InventoryPage';
@@ -44,10 +45,10 @@ export default function AdminApp() {
 
   return (
     <Routes>
-      <Route
-        path="login"
+      <Route path="login"
         element={admin ? <Navigate to="/admin/dashboard" replace /> : <LoginPage onLogin={setAdmin} />}
       />
+      <Route path="reset-password" element={<ResetPasswordPage />} />
       <Route
         element={admin ? <AdminLayout admin={admin} onLogout={handleLogout} /> : <Navigate to="/admin/login" replace />}
       >

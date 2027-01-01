@@ -54,19 +54,13 @@ export async function apiFetch(path, options = {}) {
     const contentType = res.headers.get('content-type') || '';
     const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : {};
 
-    // If backend isn't running (Vite proxy returns 500/502/504 empty response on login), fall back to demo auth
-    if (path === '/api/admin/login' && !res.ok && !data.error && res.status >= 500) {
-      return handleDemoRequest(path, options);
-    }
-
     if (!res.ok) {
       throw new Error(data.error || `Request failed (${res.status})`);
     }
     return data;
   } catch (err) {
-    // Network error on login when backend server is stopped -> use local demo credentials
-    if (path === '/api/admin/login' && err instanceof TypeError) {
-      return handleDemoRequest(path, options);
+    if (err instanceof TypeError) {
+      throw new Error('Server is not reachable. Please try again later.');
     }
     throw err;
   }
