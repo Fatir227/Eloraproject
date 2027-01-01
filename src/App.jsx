@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
 import MainLayout from './layouts/MainLayout';
@@ -8,14 +9,31 @@ import CartPage from './pages/CartPage';
 import WishlistPage from './pages/WishlistPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderConfirmationPage from './pages/OrderConfirmationPage';
-import AccountPage from './pages/AccountPage';
+import AboutPage from './pages/AboutPage';
 import PolicyPage from './pages/PolicyPage';
+import UserAuthPage from './pages/UserAuthPage';
+
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 export default function App() {
   return (
     <StoreProvider>
       <HashRouter>
         <Routes>
+          <Route
+            path="/admin/*"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-screen items-center justify-center bg-[#FAF5EB] text-xs uppercase tracking-widest text-[#6E553D]">
+                    Loading…
+                  </div>
+                }
+              >
+                <AdminApp />
+              </Suspense>
+            }
+          />
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<ShopPage />} />
@@ -25,8 +43,11 @@ export default function App() {
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
-            <Route path="/account" element={<AccountPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/policies" element={<PolicyPage />} />
             <Route path="/policies/:type" element={<PolicyPage />} />
+            <Route path="/login" element={<UserAuthPage mode="login" />} />
+            <Route path="/register" element={<UserAuthPage mode="register" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

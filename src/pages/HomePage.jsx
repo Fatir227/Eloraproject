@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES, PRODUCT_IMAGES } from '../data/categories';
+import heroNecklace from '../assets/images/hero-necklace.jpg';
 import {
   HOME_BEST_SELLERS,
   HOME_MOBILE_BEST_SELLERS,
@@ -96,8 +97,8 @@ export default function HomePage() {
         </div>
         <div className="order-1 md:order-2 relative aspect-square md:aspect-auto bg-light-surface-container-high overflow-hidden">
           <img
-            src={PRODUCT_IMAGES.image_1}
-            alt="18k gold evil-eye drop hoop earrings on warm travertine stone"
+            src={heroNecklace}
+            alt="Gold star, moon and crystal pendant necklace"
             className="w-full h-full object-cover"
           />
         </div>

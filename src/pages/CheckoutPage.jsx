@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { COUPONS, PAYMENT_METHODS, SHIPPING_OPTIONS } from '../data/coupons';
 import { formatINR } from '../utils/format';
+import { loadRazorpayScript, storefrontFetch } from '../utils/api';
 import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function CheckoutPage() {
@@ -17,34 +18,17 @@ export default function CheckoutPage() {
     total,
     applyCoupon,
     removeCoupon,
-    currentUser,
     checkoutDraft,
     setCheckoutDraft,
-    placeOrder,
+    saveConfirmedOrder,
   } = useStore();
 
   const navigate = useNavigate();
   const [couponInput, setCouponInput] = useState('');
   const [couponFeedback, setCouponFeedback] = useState(null);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  // Pre-fill from logged-in user if draft fields are empty
-  useEffect(() => {
-    if (!currentUser) return;
-    const defAddr = currentUser.addresses?.find((a) => a.isDefault) || currentUser.addresses?.[0];
-    setCheckoutDraft((prev) => ({
-      ...prev,
-      fullName: prev.fullName || defAddr?.fullName || currentUser.name || '',
-      email: prev.email || currentUser.email || '',
-      phone: prev.phone || defAddr?.phone || currentUser.phone || '',
-      line1: prev.line1 || defAddr?.line1 || '',
-      line2: prev.line2 || defAddr?.line2 || '',
-      city: prev.city || defAddr?.city || '',
-      state: prev.state || defAddr?.state || '',
-      pincode: prev.pincode || defAddr?.pincode || '',
-    }));
-  }, [currentUser, setCheckoutDraft]);
 
   if (cartItems.length === 0) {
     return (
@@ -105,38 +89,115 @@ export default function CheckoutPage() {
     return Object.keys(next).length === 0;
   };
 
-  const handlePlaceOrder = (e) => {
+  const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (!validate()) return;
+    setSubmitError('');
     setSubmitting(true);
-    const paymentObj =
-      PAYMENT_METHODS.find((p) => p.id === checkoutDraft.paymentMethod) || PAYMENT_METHODS[0];
 
-    window.setTimeout(() => {
-      const order = placeOrder({
-        customer: {
+    try {
+      const created = await storefrontFetch('/api/orders', {
+        method: 'POST',
+        body: {
+          customer: {
+            name: checkoutDraft.fullName.trim(),
+            email: checkoutDraft.email.trim(),
+            phone: checkoutDraft.phone.trim(),
+          },
+          address: {
+            line1: checkoutDraft.line1.trim(),
+            line2: checkoutDraft.line2.trim(),
+            city: checkoutDraft.city.trim(),
+            state: checkoutDraft.state.trim(),
+            pincode: checkoutDraft.pincode.trim(),
+          },
+          shippingMethod,
+          couponCode: couponState.valid ? couponState.coupon.code : '',
+          items: cartItems.map((item) => ({
+            product_id: item.product.id,
+            quantity: item.quantity,
+          })),
+        },
+      });
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        throw new Error('Could not load Razorpay Checkout. Check your internet connection.');
+      }
+
+      const rzp = new window.Razorpay({
+        key: created.razorpayKeyId,
+        amount: Math.round(Number(created.amount) * 100),
+        currency: 'INR',
+        name: 'Elara by Pragati',
+        description: `Order ${created.orderCode}`,
+        order_id: created.razorpayOrderId,
+        prefill: {
           name: checkoutDraft.fullName.trim(),
           email: checkoutDraft.email.trim(),
-          phone: checkoutDraft.phone.trim(),
+          contact: checkoutDraft.phone.trim(),
         },
-        address: {
-          fullName: checkoutDraft.fullName.trim(),
-          phone: checkoutDraft.phone.trim(),
-          line1: checkoutDraft.line1.trim(),
-          line2: checkoutDraft.line2.trim(),
-          city: checkoutDraft.city.trim(),
-          state: checkoutDraft.state.trim(),
-          pincode: checkoutDraft.pincode.trim(),
+        theme: { color: '#432A15' },
+        handler: async (response) => {
+          try {
+            const verified = await storefrontFetch('/api/orders/verify', {
+              method: 'POST',
+              body: {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+            });
+            saveConfirmedOrder({
+              id: verified.order.orderCode,
+              createdAt: verified.order.createdAt,
+              status: 'Confirmed',
+              paymentStatus: 'paid',
+              paymentLabel: 'Razorpay (Verified)',
+              shippingMethod,
+              shippingLabel: SHIPPING_OPTIONS.find((s) => s.id === shippingMethod)?.label || 'Standard PAN India Shipping',
+              estimatedDelivery: shippingMethod === 'pickup' ? 'Ready in 1–2 days' : '4–5 business days from dispatch',
+              couponCode: couponState.valid ? couponState.coupon.code : '',
+              subtotal: created.subtotal,
+              discount: created.discount,
+              shippingCost: created.shippingCost,
+              total: verified.order.amount,
+              customer: verified.order.customer,
+              address: {
+                fullName: checkoutDraft.fullName.trim(),
+                phone: checkoutDraft.phone.trim(),
+                line1: checkoutDraft.line1.trim(),
+                line2: checkoutDraft.line2.trim(),
+                city: checkoutDraft.city.trim(),
+                state: checkoutDraft.state.trim(),
+                pincode: checkoutDraft.pincode.trim(),
+              },
+              items: verified.order.items.map((i) => ({
+                productId: i.productId,
+                name: i.name,
+                variantName: 'Standard',
+                price: i.price,
+                quantity: i.quantity,
+                image: i.image,
+              })),
+            });
+            navigate(`/order-confirmation/${verified.order.orderCode}`, { replace: true });
+          } catch (verifyErr) {
+            setSubmitError(verifyErr.message || 'Payment verification failed.');
+            setSubmitting(false);
+          }
         },
-        paymentMethod: paymentObj.id,
-        paymentLabel: paymentObj.label,
-        giftNote: checkoutDraft.giftNote,
+        modal: {
+          ondismiss: () => setSubmitting(false),
+        },
       });
+      rzp.open();
+    } catch (err) {
+      setSubmitError(
+        err.message || 'Unable to start Razorpay checkout. Ensure the backend API and Razorpay keys are configured.'
+      );
       setSubmitting(false);
-      if (order) {
-        navigate(`/order-confirmation/${order.id}`, { replace: true });
-      }
-    }, 350);
+    }
   };
 
   const handleCouponSubmit = (e) => {
@@ -153,48 +214,26 @@ export default function CheckoutPage() {
       <div className="border-b border-light-outline-variant pb-6 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
           <span className="font-label text-label-sm uppercase text-light-secondary">
-            DEMO CHECKOUT
+            GUEST CHECKOUT
           </span>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface mt-1">
             Complete your order
           </h1>
         </div>
         <span className="font-body text-body-sm text-light-on-surface-variant">
-          No real payment is charged — orders are saved locally.
+          No account needed — pay securely via Razorpay.
         </span>
       </div>
+
+      {submitError && (
+        <div className="mb-6 border border-light-error bg-[#FBECE9] px-4 py-3 font-body text-body-sm text-light-error">
+          {submitError}
+        </div>
+      )}
 
       <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Left: Form Sections */}
         <div className="lg:col-span-2 flex flex-col gap-6">
-          {/* Saved addresses if signed in */}
-          {currentUser?.addresses?.length > 0 && (
-            <div className="bg-light-surface-container-low border border-light-outline-variant p-5 md:p-6">
-              <h2 className="font-title text-title-lg text-light-on-surface mb-3">
-                Saved Addresses
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {currentUser.addresses.map((addr) => (
-                  <button
-                    key={addr.id}
-                    type="button"
-                    onClick={() => applySavedAddress(addr)}
-                    className="text-left p-4 bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change"
-                  >
-                    <span className="font-label text-label-sm uppercase text-light-secondary">
-                      {addr.label} {addr.isDefault ? '· DEFAULT' : ''}
-                    </span>
-                    <p className="font-body font-bold text-body-sm text-light-on-surface mt-1">
-                      {addr.fullName}
-                    </p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      {addr.line1}, {addr.city} — {addr.pincode}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* 1. Customer & Shipping Address */}
           <section className="bg-light-surface-container-lowest border border-light-outline-variant p-5 md:p-8 flex flex-col gap-5">
