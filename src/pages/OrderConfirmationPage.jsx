@@ -1,12 +1,30 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
-import { PRODUCTS } from '../data/products';
 import { formatDate, formatINR } from '../utils/format';
+import { storefrontFetch } from '../utils/api';
 
 export default function OrderConfirmationPage() {
   const { orderId } = useParams();
-  const { orders } = useStore();
-  const order = orders.find((o) => o.id === orderId);
+  const { orders, products } = useStore();
+  const localOrder = orders.find((o) => o.id === orderId);
+  const [remoteOrder, setRemoteOrder] = useState(null);
+
+  // Fall back to the order stored in MySQL (for example from the account order history).
+  useEffect(() => {
+    if (localOrder) return undefined;
+    let active = true;
+    storefrontFetch(`/api/orders/code/${encodeURIComponent(orderId)}`)
+      .then((res) => {
+        if (active && res?.order) setRemoteOrder(res.order);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [orderId, localOrder]);
+
+  const order = localOrder || remoteOrder;
 
   if (!order) {
     return (
@@ -93,7 +111,10 @@ export default function OrderConfirmationPage() {
           </span>
           <ul className="divide-y divide-light-outline-variant">
             {order.items.map((item, idx) => {
-              const prod = PRODUCTS.find((p) => p.id === item.productId);
+              const prod =
+                products.find(
+                  (p) => String(p.dbId) === String(item.productId) || p.id === item.productId
+                ) || (item.image ? { image: item.image } : null);
               return (
                 <li key={`${item.productId}-${idx}`} className="py-3 flex items-center gap-4">
                   {prod && (

@@ -113,8 +113,13 @@ export default function CheckoutPage() {
           },
           shippingMethod,
           couponCode: couponState.valid ? couponState.coupon.code : '',
+          paymentMethod: checkoutDraft.paymentMethod,
+          giftNote: checkoutDraft.giftNote,
           items: cartItems.map((item) => ({
-            product_id: item.product.id,
+            product_id: item.product.dbId ?? item.product.id,
+            variant_id: item.variant.dbId ?? null,
+            variant_key: item.variant.id,
+            variant_name: item.variant.name,
             quantity: item.quantity,
           })),
         },
@@ -188,7 +193,14 @@ export default function CheckoutPage() {
           }
         },
         modal: {
-          ondismiss: () => setSubmitting(false),
+          ondismiss: () => {
+            setSubmitting(false);
+            // Release the pending order when the customer closes the payment window.
+            storefrontFetch('/api/orders/cancel', {
+              method: 'POST',
+              body: { razorpay_order_id: created.razorpayOrderId },
+            }).catch(() => {});
+          },
         },
       });
       rzp.open();
@@ -200,9 +212,9 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleCouponSubmit = (e) => {
+  const handleCouponSubmit = async (e) => {
     e.preventDefault();
-    const res = applyCoupon(couponInput);
+    const res = await applyCoupon(couponInput);
     setCouponFeedback(res);
     if (res.valid) setCouponInput('');
   };

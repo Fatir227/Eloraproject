@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { PRODUCTS } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../utils/format';
-import { clearUserSession, getUser } from '../utils/api';
+import { getUser } from '../utils/api';
 
 const NAV_ITEMS = [
   { id: 'all', label: 'ALL JEWELLERY', to: '/shop' },
@@ -16,7 +15,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Header() {
-  const { bagCount, wishlistCount, setIsBagOpen, setIsWishlistOpen } = useStore();
+  const { products, bagCount, wishlistCount, setIsBagOpen, setIsWishlistOpen } = useStore();
   const [user, setUser] = useState(() => getUser());
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -39,7 +38,7 @@ export default function Header() {
   const suggestions = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
     if (!trimmed) return [];
-    return PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       const catMatch = category === 'all' || p.category === category;
       const textMatch =
         p.name.toLowerCase().includes(trimmed) ||
@@ -48,7 +47,18 @@ export default function Header() {
         p.description.toLowerCase().includes(trimmed);
       return catMatch && textMatch;
     }).slice(0, 5);
-  }, [query, category]);
+  }, [query, category, products]);
+
+  // Keep the header account state in sync when the session changes (login/logout elsewhere).
+  useEffect(() => {
+    const syncUser = () => setUser(getUser());
+    window.addEventListener('elara:session', syncUser);
+    window.addEventListener('storage', syncUser);
+    return () => {
+      window.removeEventListener('elara:session', syncUser);
+      window.removeEventListener('storage', syncUser);
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -200,18 +210,14 @@ export default function Header() {
         {/* Wishlist, Bag & Account Actions */}
         <div className="flex items-center gap-3 shrink-0">
           {user ? (
-            <button
-              type="button"
-              onClick={() => {
-                clearUserSession();
-                setUser(null);
-              }}
-              title={`Logout ${user.name}`}
+            <Link
+              to="/account"
+              title={`Account — ${user.name}`}
               className="inline-flex items-center gap-1.5 h-10 px-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm uppercase text-light-on-surface hover:border-light-primary transition-colors"
             >
               <span className="material-symbols-outlined text-body-lg">person</span>
-              {user.name.split(' ')[0]} · Logout
-            </button>
+              {user.name.split(' ')[0]}
+            </Link>
           ) : (
             <Link
               to="/login"
@@ -305,17 +311,13 @@ export default function Header() {
 
           <div className="flex items-center gap-2 shrink-0">
             {user ? (
-              <button
-                type="button"
-                onClick={() => {
-                  clearUserSession();
-                  setUser(null);
-                }}
-                aria-label="Logout"
+              <Link
+                to="/account"
+                aria-label="Account"
                 className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface"
               >
-                <span className="material-symbols-outlined text-body-md">logout</span>
-              </button>
+                <span className="material-symbols-outlined text-body-md">person</span>
+              </Link>
             ) : (
               <Link
                 to="/login"

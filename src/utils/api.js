@@ -1,7 +1,17 @@
+import { PRODUCT_IMAGES } from '../data/categories';
+
 export const API_BASE = import.meta.env?.VITE_API_BASE_URL || '';
 
 const USER_TOKEN_KEY = 'elara_user_token';
 const USER_KEY = 'elara_user';
+
+function notifySessionChange() {
+  try {
+    window.dispatchEvent(new Event('elara:session'));
+  } catch {
+    // ignore
+  }
+}
 
 export function getUser() {
   try {
@@ -27,6 +37,7 @@ export function saveUserSession(token, user) {
   } catch {
     // ignore
   }
+  notifySessionChange();
 }
 
 export function clearUserSession() {
@@ -36,19 +47,24 @@ export function clearUserSession() {
   } catch {
     // ignore
   }
+  notifySessionChange();
 }
 
 export function resolveMediaUrl(url) {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
-  return `${API_BASE}${url}`;
+  // Catalogue rows use bundled image keys such as "image_1".
+  if (PRODUCT_IMAGES[url]) return PRODUCT_IMAGES[url];
+  return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
 export async function storefrontFetch(path, options = {}) {
+  const token = getUserToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
     body: options.body ? JSON.stringify(options.body) : undefined,
@@ -57,53 +73,82 @@ export async function storefrontFetch(path, options = {}) {
   const contentType = res.headers.get('content-type') || '';
   const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : null;
   if (!res.ok) {
-    throw new Error(data?.error || `Request failed (${res.status})`);
+    const err = new Error(data?.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
 
 /**
- * Normalizes a backend DB product row into the existing storefront product shape
- * so existing UI components work without rewriting.
+ * Normalizes a backend product row (with variants) into the storefront product shape.
+ * The storefront keeps its existing string IDs: `id` is the product slug,
+ * and `dbId` is the numeric MySQL id used by the API.
  */
 export function normalizeApiProduct(row) {
   const img = resolveMediaUrl(row.image || row.image_url);
   const price = Number(row.price) || 0;
-  const stock = Number(row.stock) || 0;
   const category = String(row.category || 'earrings').toLowerCase();
-  const slug = String(row.name || `product-${row.id}`)
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/[\s_-]+/g, '-');
+  const slug =
+    row.slug ||
+    String(row.name || `product-${row.id}`)
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/[\s_-]+/g, '-');
+
+  const variants =
+    Array.isArray(row.variants) && row.variants.length > 0
+      ? row.variants.map((v) => ({
+          id: v.variant_key || String(v.id),
+          dbId: v.id ?? null,
+          name: v.name,
+          color: v.color || '#D2A360',
+          priceDelta: Number(v.price_delta) || 0,
+          stock: Number(v.stock) || 0,
+          sku: v.sku || null,
+        }))
+      : [
+          {
+            id: 'standard',
+            dbId: null,
+            name: 'Standard',
+            color: '#D2A360',
+            priceDelta: 0,
+            stock: Number(row.stock) || 0,
+            sku: row.sku || null,
+          },
+        ];
+
+  const stock = variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+  const gallery = (Array.isArray(row.gallery) ? row.gallery : []).map(resolveMediaUrl).filter(Boolean);
 
   return {
-    id: row.id,
-    slug: `${slug}-${row.id}`,
-    sku: `ELR-${row.id}`,
+    id: slug,
+    dbId: row.id,
+    slug,
+    sku: row.sku || `ELR-${row.id}`,
     name: row.title || row.name,
     shortName: row.name,
     category,
-    categoryLabel: category.toUpperCase(),
-    badge: stock <= 0 ? 'OUT OF STOCK' : 'NEW',
+    categoryLabel: category === 'hair' ? 'HAIR TIARA' : category.toUpperCase(),
+    badge: row.badge || (stock <= 0 ? 'OUT OF STOCK' : 'NEW'),
     price,
-    mrp: price,
-    rating: 5,
-    reviewCount: 0,
+    mrp: Number(row.mrp) || price,
+    rating: Number(row.rating) || 5,
+    reviewCount: Number(row.review_count) || 0,
     stock,
     inStock: stock > 0,
     isNewArrival: true,
     isBestSeller: false,
     featuredCta: false,
-    seasonalEdits: ['everyday'],
+    seasonalEdits: Array.isArray(row.seasonal_edits) ? row.seasonal_edits : [],
     image: img,
-    gallery: img ? [img] : [],
+    gallery: gallery.length > 0 ? gallery : img ? [img] : [],
     alt: row.title || row.name,
     description: row.description || '',
-    variants: [
-      { id: 'default', name: 'Standard', color: '#D2A360', priceDelta: 0, stock },
-    ],
-    specs: {},
+    variants,
+    specs: row.specs && typeof row.specs === 'object' ? row.specs : {},
   };
 }
 

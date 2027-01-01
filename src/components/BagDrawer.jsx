@@ -29,9 +29,9 @@ export default function BagDrawer() {
   const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - (subtotal - couponDiscount));
   const progressPct = Math.min(100, Math.round(((subtotal - couponDiscount) / FREE_SHIPPING_THRESHOLD) * 100));
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    const res = applyCoupon(couponInput);
+    const res = await applyCoupon(couponInput);
     setCouponFeedback(res);
     if (res.valid) setCouponInput('');
   };

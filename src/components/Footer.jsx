@@ -1,8 +1,8 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useStore } from '../context/StoreContext';
 
 const FACEBOOK_URL = 'https://www.facebook.com/share/1FXstVd4NN/?mibextid=wwXIfr';
 const INSTAGRAM_URL = 'https://www.instagram.com/elarabypragati.in?jplx=aHZ5M2ZjZ2w3c3Nu';
+const WHATSAPP_URL = 'https://wa.me/918073515402';
 
 function WhatsAppIcon({ className = 'w-4 h-4' }) {
   return (
@@ -15,7 +15,6 @@ function WhatsAppIcon({ className = 'w-4 h-4' }) {
 export default function Footer() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { showToast } = useStore();
 
   const handleSection = (sectionId) => {
     if (location.pathname !== '/') {
@@ -24,10 +23,6 @@ export default function Footer() {
     }
     const el = document.getElementById(sectionId);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleSocial = (platform) => {
-    showToast(`Opening @elarabypragati.in on ${platform} (demo link).`);
   };
 
   return (
@@ -63,14 +58,15 @@ export default function Footer() {
               >
                 <span className="material-symbols-outlined text-body-md">photo_camera</span>
               </a>
-              <button
-                type="button"
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="WhatsApp"
-                onClick={() => handleSocial('WhatsApp')}
                 className="w-10 h-10 rounded-full border border-light-outline flex items-center justify-center text-light-inverse-on-surface hover:border-light-inverse-primary transition-colors duration-state-change"
               >
                 <WhatsAppIcon className="w-4 h-4" />
-              </button>
+              </a>
             </div>
           </div>
 
@@ -107,9 +103,6 @@ export default function Footer() {
             </Link>
             <button type="button" onClick={() => handleSection('reviews')} className="text-left font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary transition-colors duration-state-change">
               Reviews
-            </button>
-            <button type="button" onClick={() => handleSection('seasonal-edits')} className="text-left font-body text-body-md text-light-inverse-on-surface hover:text-light-inverse-primary transition-colors duration-state-change">
-              Seasonal Edits
             </button>
           </div>
         </div>
@@ -154,14 +147,15 @@ export default function Footer() {
             >
               <span className="material-symbols-outlined text-body-md">photo_camera</span>
             </a>
-            <button
-              type="button"
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="WhatsApp"
-              onClick={() => handleSocial('WhatsApp')}
               className="w-9 h-9 rounded-full border border-light-outline flex items-center justify-center text-light-inverse-on-surface hover:border-light-inverse-primary transition-colors duration-state-change"
             >
               <WhatsAppIcon className="w-4 h-4" />
-            </button>
+            </a>
           </div>
         </div>
 

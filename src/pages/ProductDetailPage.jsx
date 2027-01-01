@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { PRODUCTS, getProductBySlug } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { formatDate, formatINR, getDiscountPercent } from '../utils/format';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -10,9 +9,9 @@ import ProductCard from '../components/ProductCard';
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart, isWishlisted, toggleWishlist, reviews, addReview } = useStore();
+  const { products, addToCart, isWishlisted, toggleWishlist, reviews, addReview } = useStore();
 
-  const product = getProductBySlug(slug);
+  const product = products.find((p) => p.slug === slug || p.id === slug) || null;
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState('');
   const [qty, setQty] = useState(1);
@@ -37,16 +36,18 @@ export default function ProductDetailPage() {
 
   const productReviews = useMemo(() => {
     if (!product) return [];
-    const exact = reviews.filter((r) => r.productId === product.id);
+    const exact = reviews.filter(
+      (r) => String(r.productId) === String(product.dbId ?? product.id) || r.productId === product.id
+    );
     return exact.length > 0 ? exact : reviews.slice(0, 2);
   }, [product, reviews]);
 
   const relatedProducts = useMemo(() => {
     if (!product) return [];
-    const sameCat = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category);
-    const others = PRODUCTS.filter((p) => p.id !== product.id && p.category !== product.category);
+    const sameCat = products.filter((p) => p.id !== product.id && p.category === product.category);
+    const others = products.filter((p) => p.id !== product.id && p.category !== product.category);
     return [...sameCat, ...others].slice(0, 4);
-  }, [product]);
+  }, [product, products]);
 
   if (!product) {
     return (
@@ -98,7 +99,7 @@ export default function ProductDetailPage() {
       city: revCity,
       rating: revRating,
       text: revText,
-      productId: product.id,
+      productId: product.dbId ?? product.id,
     });
     setRevName('');
     setRevCity('');

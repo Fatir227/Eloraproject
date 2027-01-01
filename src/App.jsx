@@ -12,6 +12,7 @@ import OrderConfirmationPage from './pages/OrderConfirmationPage';
 import AboutPage from './pages/AboutPage';
 import PolicyPage from './pages/PolicyPage';
 import UserAuthPage from './pages/UserAuthPage';
+import AccountPage from './pages/AccountPage';
 
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/policies" element={<PolicyPage />} />
             <Route path="/policies/:type" element={<PolicyPage />} />
             <Route path="/login" element={<UserAuthPage mode="login" />} />
+            <Route path="/account" element={<AccountPage />} />
             <Route path="/register" element={<UserAuthPage mode="register" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

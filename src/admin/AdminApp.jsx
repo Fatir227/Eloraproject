@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { apiFetch, getToken, setToken } from './api';
 import AdminLayout from './AdminLayout';
-import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
+import OrdersPage from './pages/OrdersPage';
 import ProductsPage from './pages/ProductsPage';
 import InventoryPage from './pages/InventoryPage';
 import CouponsPage from './pages/CouponsPage';
@@ -45,15 +45,14 @@ export default function AdminApp() {
 
   return (
     <Routes>
-      <Route path="login"
-        element={admin ? <Navigate to="/admin/dashboard" replace /> : <LoginPage onLogin={setAdmin} />}
-      />
+      <Route path="login" element={<Navigate to="/login" replace />} />
       <Route path="reset-password" element={<ResetPasswordPage />} />
       <Route
-        element={admin ? <AdminLayout admin={admin} onLogout={handleLogout} /> : <Navigate to="/admin/login" replace />}
+        element={admin ? <AdminLayout admin={admin} onLogout={handleLogout} /> : <Navigate to="/login" replace />}
       >
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="orders" element={<OrdersPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="coupons" element={<CouponsPage />} />

@@ -7,7 +7,6 @@ import {
   HOME_MOBILE_BEST_SELLERS,
   HOME_MOBILE_SEASONAL,
   HOME_SEASONAL_PRODUCTS,
-  PRODUCTS,
   SEASONAL_PRESETS,
 } from '../data/products';
 import { useStore } from '../context/StoreContext';
@@ -15,7 +14,7 @@ import ProductCard from '../components/ProductCard';
 import StarRating from '../components/StarRating';
 
 export default function HomePage() {
-  const { reviews, addReview } = useStore();
+  const { products, reviews, addReview } = useStore();
 
   // Seasonal edits state
   const [activeEdit, setActiveEdit] = useState('festive');
@@ -28,18 +27,18 @@ export default function HomePage() {
   const [reviewText, setReviewText] = useState('');
   const [reviewError, setReviewError] = useState('');
 
-  const newArrivals = useMemo(() => PRODUCTS.filter((p) => p.isNewArrival).slice(0, 4), []);
+  const newArrivals = useMemo(() => products.filter((p) => p.isNewArrival).slice(0, 4), [products]);
 
   const bestSellers = useMemo(
     () =>
-      HOME_BEST_SELLERS.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean),
-    []
+      HOME_BEST_SELLERS.map((id) => products.find((p) => p.id === id)).filter(Boolean),
+    [products]
   );
 
   const seasonalProducts = useMemo(() => {
     const ids = HOME_SEASONAL_PRODUCTS[activeEdit] || HOME_SEASONAL_PRODUCTS.festive;
-    return ids.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
-  }, [activeEdit]);
+    return ids.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+  }, [activeEdit, products]);
 
   const mobileBestSellerIds = useMemo(() => new Set(HOME_MOBILE_BEST_SELLERS), []);
   const mobileSeasonalIds = useMemo(

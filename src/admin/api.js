@@ -1,4 +1,4 @@
-import { handleDemoRequest } from './demoStore';
+import { PRODUCT_IMAGES } from '../data/categories';
 
 const TOKEN_KEY = 'elara_admin_jwt';
 export const API_BASE = import.meta.env?.VITE_API_BASE_URL || '';
@@ -20,22 +20,15 @@ export function setToken(token) {
   }
 }
 
-export function isDemoSession() {
-  return getToken() === 'demo-local-token';
-}
-
 export function imageUrl(url) {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
-  return `${API_BASE}${url}`;
+  // Catalogue rows use bundled image keys such as "image_1".
+  if (PRODUCT_IMAGES[url]) return PRODUCT_IMAGES[url];
+  return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
 export async function apiFetch(path, options = {}) {
-  // If already logged in using demo local session, handle locally
-  if (isDemoSession() && path !== '/api/admin/login') {
-    return handleDemoRequest(path, options);
-  }
-
   const token = getToken();
   const isFormData = options.body instanceof FormData;
   const headers = {
@@ -55,7 +48,9 @@ export async function apiFetch(path, options = {}) {
     const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : {};
 
     if (!res.ok) {
-      throw new Error(data.error || `Request failed (${res.status})`);
+      const err = new Error(data.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      throw err;
     }
     return data;
   } catch (err) {

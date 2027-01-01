@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CATEGORIES } from '../data/categories';
-import { PRODUCTS } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import Breadcrumbs from '../components/Breadcrumbs';
 import ProductCard from '../components/ProductCard';
 
 export default function ShopPage() {
   const { category: routeCategory } = useParams();
+  const { products } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -18,7 +19,7 @@ export default function ShopPage() {
   const filteredProducts = useMemo(() => {
     const q = urlQuery.trim().toLowerCase();
 
-    return PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       if (activeCategory !== 'all' && p.category !== activeCategory) return false;
       if (q) {
         const hay = `${p.name} ${p.categoryLabel} ${p.badge} ${p.description} ${p.sku}`.toLowerCase();
@@ -26,7 +27,7 @@ export default function ShopPage() {
       }
       return true;
     }).sort((a, b) => Number(b.isBestSeller) - Number(a.isBestSeller));
-  }, [activeCategory, urlQuery]);
+  }, [activeCategory, urlQuery, products]);
 
   const handleCategoryPick = (catId) => {
     const params = searchParams.toString();
@@ -90,10 +91,10 @@ export default function ShopPage() {
                 : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary'
             }`}
           >
-            ALL ({PRODUCTS.length})
+            ALL ({products.length})
           </button>
           {CATEGORIES.map((cat) => {
-            const count = PRODUCTS.filter((p) => p.category === cat.id).length;
+            const count = products.filter((p) => p.category === cat.id).length;
             const active = activeCategory === cat.id;
             return (
               <button

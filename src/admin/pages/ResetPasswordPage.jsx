@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
               Password updated. You can now log in with the new password.
             </p>
             <Link
-              to="/admin/login"
+              to="/login"
               className="block w-full rounded bg-[#432A15] py-2.5 text-center text-xs font-bold uppercase tracking-[1.4px] text-white hover:bg-[#2F1D0E]"
             >
               Go to Login
@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
             <p className="rounded border border-[#E7BEB6] bg-[#FBECE9] px-3 py-2 text-xs text-[#963A2A]">
               This reset link is invalid. Please request a new one.
             </p>
-            <Link to="/admin/login" className="block text-xs text-[#6E553D] underline hover:text-[#432A15]">
+            <Link to="/login" className="block text-xs text-[#6E553D] underline hover:text-[#432A15]">
               Back to login
             </Link>
           </div>

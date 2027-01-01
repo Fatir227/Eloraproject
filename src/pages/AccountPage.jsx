@@ -33,8 +33,8 @@ export default function AccountPage() {
 
   // Auth view state
   const [authMode, setAuthMode] = useState('login');
-  const [authEmail, setAuthEmail] = useState('ananya@elarabypragati.in');
-  const [authPassword, setAuthPassword] = useState('elara123');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authError, setAuthError] = useState('');
@@ -52,11 +52,11 @@ export default function AccountPage() {
   const [addrForm, setAddrForm] = useState(EMPTY_ADDRESS);
   const [addrError, setAddrError] = useState('');
 
-  const handleAuthSubmit = (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
     if (authMode === 'login') {
-      const res = login(authEmail, authPassword);
+      const res = await login(authEmail, authPassword);
       if (!res.ok) setAuthError(res.message);
     } else {
       if (!authName.trim()) {
@@ -71,7 +71,7 @@ export default function AccountPage() {
         setAuthError('Password must be at least 6 characters.');
         return;
       }
-      const res = register({
+      const res = await register({
         name: authName,
         email: authEmail,
         phone: authPhone,
@@ -232,14 +232,6 @@ export default function AccountPage() {
                 {authMode === 'login' ? 'SIGN IN' : 'CREATE ACCOUNT'}
               </button>
             </form>
-
-            {authMode === 'login' && (
-              <div className="mt-5 p-3 bg-light-surface-container border border-light-outline-variant font-body text-body-sm text-light-on-surface-variant">
-                Demo credentials pre-filled:{' '}
-                <span className="font-mono text-light-on-surface">ananya@elarabypragati.in</span> /{' '}
-                <span className="font-mono text-light-on-surface">elara123</span>
-              </div>
-            )}
           </div>
 
           {/* Guest Orders Notice */}
@@ -390,12 +382,16 @@ export default function AccountPage() {
                         {order.items.map((item, idx) => (
                           <li key={`${order.id}-${idx}`} className="py-2 flex justify-between font-body text-body-sm">
                             <span>
-                              <Link
-                                to={`/product/${item.slug}`}
-                                className="font-bold text-light-on-surface hover:text-light-secondary"
-                              >
-                                {item.name}
-                              </Link>{' '}
+                              {item.slug ? (
+                                <Link
+                                  to={`/product/${item.slug}`}
+                                  className="font-bold text-light-on-surface hover:text-light-secondary"
+                                >
+                                  {item.name}
+                                </Link>
+                              ) : (
+                                <span className="font-bold text-light-on-surface">{item.name}</span>
+                              )}{' '}
                               <span className="text-light-on-surface-variant">
                                 ({item.variantName}) × {item.quantity}
                               </span>

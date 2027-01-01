@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 const LINKS = [
   { to: '/admin/dashboard', label: 'Dashboard' },
+  { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/inventory', label: 'Inventory' },
   { to: '/admin/coupons', label: 'Coupons' },
@@ -17,7 +18,7 @@ export default function AdminLayout({ admin, onLogout }) {
 
   const handleLogout = () => {
     onLogout();
-    navigate('/admin/login', { replace: true });
+    navigate('/login', { replace: true });
   };
 
   return (
