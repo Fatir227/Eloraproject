@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { id: 'hair', label: 'HAIR TIARA', to: '/shop/hair' },
   { id: 'bracelets', label: 'BRACELETS', to: '/shop/bracelets' },
   { id: 'reviews', label: 'REVIEWS', section: 'reviews' },
-  { id: 'about', label: 'ABOUT US', section: 'about' },
+  { id: 'about', label: 'ABOUT US', to: '/about' },
 ];
 
 export default function Header() {
@@ -30,6 +30,7 @@ export default function Header() {
     const path = location.pathname;
     if (path === '/') return 'all';
     if (path === '/shop') return 'all';
+    if (path === '/about') return 'about';
     const match = path.match(/^\/shop\/([^/]+)/);
     if (match) return match[1];
     return '';
