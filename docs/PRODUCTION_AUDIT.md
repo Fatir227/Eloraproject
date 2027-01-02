@@ -62,4 +62,15 @@
 - **Razorpay SDK:** Uses Node's native `fetch` against `api.razorpay.com/v1` — minimal footprint, ideal for Hostinger shared resources.
 - **No CI workflow:** `.github/workflows` is absent; optional CI recommendation included in handover docs.
 - **Root vs Backend audit:** Root frontend `package.json` has `0` known vulnerabilities.
-- **`server/server.js` size:** 1,859 lines in a single file. Per instructions, existing architecture is preserved without unnecessary splitting/refactoring.
+- **`server/server.js` size:** 1,859+ lines in a single file. Per instructions, existing architecture is preserved without unnecessary splitting/refactoring.
+
+---
+
+## 3. Resolution Update (Final Security Hardening Pass)
+
+The following high/critical items were subsequently resolved and verified on `fix/backend-workflow-integration`:
+
+1. **Public order PII exposure (`GET /api/orders/code/:orderCode`):** Fixed with 256-bit random `X-Receipt-Token` (stored only as SHA-256 hash with `90-day` expiry and admin revocation). Guest lookup returns minimal non-PII `mapPublicOrderSummary`. Full order details require owning customer JWT or admin JWT.
+2. **Image upload validation:** `server/services/storage.js` now validates actual magic bytes (JPEG, PNG, WebP) against declared MIME type, rejects path traversal/unsupported extensions, enforces `5 MB` cap, writes random filenames, and serves `/uploads` with `nosniff` + sandbox CSP.
+3. **Durable notification delivery:** Added `notification_outbox` MySQL table, `server/services/outbox.js` (idempotent enqueue, bounded exponential retries, interrupted-row recovery, PII redaction), Hostinger cron runner (`npm run notifications:process`), and admin status/trigger endpoints.
+4. **Verification:** `npm run test:unit` (`21/21` passing), `npm test` (`111/111` passing), `npm run build` (passing), `npm audit --omit=dev` (`0` vulnerabilities in root and `server/`).

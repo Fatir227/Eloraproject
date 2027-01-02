@@ -49,3 +49,4 @@ No actual credentials are stored in this document or in Git. Configure secrets s
 | `WHATSAPP_API_URL` | Meta WhatsApp Graph API base URL. | Optional | Backend host | Internal |
 | `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp Business phone number ID. | Optional | Backend host | Internal |
 | `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API access token. | Optional | Backend host | **Secret** |
+| `OUTBOX_BATCH_LIMIT` | Max notification outbox rows processed per cron run (default `20`). | Optional | Cron / backend host | Internal |

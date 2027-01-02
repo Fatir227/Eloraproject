@@ -24,19 +24,24 @@
 
 Graceful shutdown (`SIGTERM` / `SIGINT`) closes the HTTP server and calls `closePool()`.
 
-## 3. Tables & Indexes (14 Tables)
+## 3. Tables & Indexes (15 Tables)
 
-Tables: `categories`, `products`, `product_variants`, `users`, `addresses`, `wishlist`, `orders`, `order_items`, `payments`, `coupons`, `reviews`, `admin`, `password_resets`, `content_blocks`.
+Tables: `categories`, `products`, `product_variants`, `users`, `addresses`, `wishlist`, `orders`, `order_items`, `payments`, `coupons`, `reviews`, `admin`, `password_resets`, `content_blocks`, `notification_outbox`.
 
 Key indexes for 500+ products and <50 orders/day (scaling easily well beyond):
 - `products`: `uq_products_slug`, `idx_products_active_cat (active, category_id)`
 - `product_variants`: `uq_product_variant (product_id, variant_key)`
-- `orders`: `order_code UNIQUE`, `idx_orders_user (user_id)`, `idx_orders_razorpay (razorpay_order_id)`, `idx_orders_pay_created (payment_status, created_at)`, `idx_orders_status (status)`
+- `orders`: `order_code UNIQUE`, `uq_orders_receipt_token_hash (receipt_token_hash)`, `idx_orders_user (user_id)`, `idx_orders_razorpay (razorpay_order_id)`, `idx_orders_pay_created (payment_status, created_at)`, `idx_orders_status (status)`
 - `payments`: `uq_payment_id (razorpay_payment_id)`, `idx_payments_order (order_id)`
+- `notification_outbox`: `uq_outbox_order_channel_event (order_id, channel, event_type)`, `idx_outbox_due (status, next_attempt_at)`
 - `reviews`: `idx_reviews_approved_prod (approved, product_id)`
 - `addresses`: `idx_addresses_user (user_id)`
 - `wishlist`: `PRIMARY KEY (user_id, product_id)`
 - `password_resets`: `idx_token_hash (token_hash)`
+
+### Legacy Order Compatibility (Receipt Tokens)
+
+Existing orders created before the receipt-token migration retain `receipt_token_hash = NULL`. No rows are deleted or overwritten. Those legacy orders remain accessible to their owning authenticated customer and to the admin; anonymous lookup by order code alone is rejected (`401`).
 
 ## 4. Safe, Repeatable Migration Procedure
 

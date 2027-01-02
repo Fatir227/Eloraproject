@@ -32,9 +32,8 @@
 - **No Docker:** Pure Node.js + static files only.
 - **No Redis:** Uses `mysql2` pool + in-memory `express-rate-limit` (appropriate for single-process hosting).
 - **No inbound WebSockets:** Standard REST HTTPS only.
-- **No persistent workers:** Confirmation emails/WhatsApp run asynchronously via fire-and-forget promises after payment verification (note: if high reliability is ever needed later, move notifications to an external webhook/queue service such as QStash or Resend).
-- **Shared CPU/memory & request timeouts:** Connection pool defaults to `5` connections (`DB_CONNECTION_LIMIT=5`); outbound HTTP calls time out cleanly (`10s–15s`).
-- **Uploads persistence:** Hostinger filesystem persists within the hosting plan, though **Cloudinary** (`CLOUDINARY_URL`) is still recommended so product uploads survive re-deploys cleanly.
+- **No persistent workers:** Confirmation emails/WhatsApp are queued durably in MySQL (`notification_outbox`) and drained by a Hostinger Cron Job every 5 minutes (`npm run notifications:process`). See [NOTIFICATION_RELIABILITY.md](./NOTIFICATION_RELIABILITY.md).
+- **Uploads persistence:** Configure Cloudinary (`CLOUDINARY_URL` or separate keys) for durable production uploads; see [IMAGE_STORAGE_DEPLOYMENT.md](./IMAGE_STORAGE_DEPLOYMENT.md).
 
 ---
 

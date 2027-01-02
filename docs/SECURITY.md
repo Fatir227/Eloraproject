@@ -11,7 +11,9 @@
   - Login, register, forgot-password, reset-password: `20` requests / 15 min per IP.
   - Order creation, payment verification, order cancellation: `25` requests / 15 min per IP.
   - Coupon validation, review submission, public order receipt lookup: `60` requests / 15 min per IP.
-- **Cache control:** `Cache-Control: no-store` applied to `/api/users`, `/api/admin`, `/api/orders`, and `/api/payments`. Public `GET /api/products` uses `public, max-age=30`. `/uploads` sets `X-Content-Type-Options: nosniff` and `maxAge: '7d'`.
+- **Static serving isolation:** `/uploads` sends `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, and `maxAge: '7d'`.
+- **Upload validation:** `server/services/storage.js` verifies real magic bytes (JPEG, PNG, WebP) against declared MIME type, rejects path traversal/null bytes, enforces a `5 MB` cap and extension allowlist, and writes random server-generated filenames.
+- **Guest receipt token access control:** `GET /api/orders/code/:orderCode` no longer exposes customer PII from an order code alone. Guests must present a 256-bit random `X-Receipt-Token` header (stored only as a SHA-256 hash with `90-day` expiry and admin revocation) and receive **only** minimal non-PII tracking info (`mapPublicOrderSummary`). Full details require an owning authenticated customer JWT or admin JWT.
 - **Safe error handling:** Unexpected `500` errors return a generic message in production (`An unexpected server error occurred.`) without stack traces or internal database messages.
 
 ## 2. Authentication, Authorization & CSRF
@@ -50,7 +52,8 @@
 ## 6. Dependency Audit Status
 
 - Root frontend (`npm audit --omit=dev`): **`0` vulnerabilities**.
-- Backend (`server/`, `npm audit --omit=dev`): **`0` vulnerabilities** (upgraded `nodemailer` to `11.4.1`, added `helmet`).
+- **Backend (`server/`, `npm audit --omit=dev`):** **`0` vulnerabilities** (upgraded `nodemailer` to `11.4.1`, added `helmet`).
+- **Automated security tests:** `npm run test:unit` (`21/21` upload & outbox tests) + `npm test` (`111/111` integration checks including receipt privacy, expiry, revocation, cross-customer denial, and Razorpay verification).
 
 ## 7. Remaining Security Considerations
 
