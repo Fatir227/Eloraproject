@@ -49,6 +49,20 @@ export function optionalUserAuth(req, _res, next) {
   return next();
 }
 
+// Attaches req.admin or req.user when a valid Bearer token is present; never blocks the request.
+export function optionalSessionAuth(req, _res, next) {
+  const token = readBearer(req);
+  if (!token) return next();
+  try {
+    const payload = jwt.verify(token, getJwtSecret());
+    if (payload.role === 'admin') req.admin = payload;
+    else if (payload.role === 'user') req.user = payload;
+  } catch {
+    // invalid token treated as anonymous; protected logic handles rejection
+  }
+  return next();
+}
+
 export function requireAuth(req, res, next) {
   const token = readBearer(req);
   if (!token) {

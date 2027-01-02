@@ -127,6 +127,15 @@ export default function CheckoutPage() {
         },
       });
 
+      // Keep the opaque receipt token only in sessionStorage (never in URLs or logs).
+      if (created.receiptToken && created.orderCode) {
+        try {
+          sessionStorage.setItem(`elara_receipt_${created.orderCode}`, created.receiptToken);
+        } catch {
+          // ignore storage unavailability
+        }
+      }
+
       const loaded = await loadRazorpayScript();
       if (!loaded || !window.Razorpay) {
         throw new Error('Could not load Razorpay Checkout. Check your internet connection.');

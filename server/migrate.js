@@ -96,8 +96,12 @@ export async function migrate({ quiet = false } = {}) {
   await ensureColumn('orders', 'coupon_code', 'VARCHAR(64) DEFAULT NULL');
   await ensureColumn('orders', 'currency', "CHAR(3) NOT NULL DEFAULT 'INR'");
   await ensureColumn('orders', 'payment_method', 'VARCHAR(32) DEFAULT NULL');
+  await ensureColumn('orders', 'receipt_token_hash', 'CHAR(64) DEFAULT NULL');
+  await ensureColumn('orders', 'receipt_token_expires_at', 'DATETIME DEFAULT NULL');
+  await ensureColumn('orders', 'receipt_token_revoked_at', 'DATETIME DEFAULT NULL');
   await ensureColumn('orders', 'gift_note', 'VARCHAR(255) DEFAULT NULL');
   await ensureColumn('orders', 'updated_at', 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP');
+  await ensureIndex('orders', 'uq_orders_receipt_token_hash', 'UNIQUE KEY uq_orders_receipt_token_hash (receipt_token_hash)');
   await ensureIndex('orders', 'idx_orders_user', 'INDEX idx_orders_user (user_id)');
   await ensureIndex('orders', 'idx_orders_razorpay', 'INDEX idx_orders_razorpay (razorpay_order_id)');
   await pool.query(

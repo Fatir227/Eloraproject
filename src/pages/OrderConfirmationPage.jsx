@@ -10,11 +10,19 @@ export default function OrderConfirmationPage() {
   const localOrder = orders.find((o) => o.id === orderId);
   const [remoteOrder, setRemoteOrder] = useState(null);
 
-  // Fall back to the order stored in MySQL (for example from the account order history).
+  // Fall back to the backend order API using either session auth or the opaque X-Receipt-Token header.
   useEffect(() => {
     if (localOrder) return undefined;
     let active = true;
-    storefrontFetch(`/api/orders/code/${encodeURIComponent(orderId)}`)
+    let receiptToken = '';
+    try {
+      receiptToken = sessionStorage.getItem(`elara_receipt_${orderId}`) || '';
+    } catch {
+      receiptToken = '';
+    }
+    storefrontFetch(`/api/orders/code/${encodeURIComponent(orderId)}`, {
+      headers: receiptToken ? { 'X-Receipt-Token': receiptToken } : undefined,
+    })
       .then((res) => {
         if (active && res?.order) setRemoteOrder(res.order);
       })
@@ -55,7 +63,9 @@ export default function OrderConfirmationPage() {
             ORDER CONFIRMED
           </span>
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">
-            Thank you, {order.customer.name.split(' ')[0]}.
+            {order.customer?.name
+              ? `Thank you, ${order.customer.name.split(' ')[0]}.`
+              : 'Thank you for your order.'}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
             Your order is confirmed. Save your order ID below — confirmation and tracking updates are sent via email and WhatsApp.
@@ -86,24 +96,26 @@ export default function OrderConfirmationPage() {
           </div>
         </div>
 
-        <div className="py-6 border-b border-light-outline-variant">
-          <span className="font-label text-label-sm uppercase text-light-secondary block mb-2">
-            SHIPPING TO
-          </span>
-          <p className="font-body text-body-md text-light-on-surface">
-            <strong>{order.address.fullName}</strong> · {order.address.phone}
-            <br />
-            {order.address.line1}
-            {order.address.line2 ? `, ${order.address.line2}` : ''}
-            <br />
-            {order.address.city}, {order.address.state} — {order.address.pincode}
-          </p>
-          {order.giftNote && (
-            <p className="font-body text-body-sm italic text-light-on-surface-variant mt-2">
-              Gift note: “{order.giftNote}”
+        {order.address && (
+          <div className="py-6 border-b border-light-outline-variant">
+            <span className="font-label text-label-sm uppercase text-light-secondary block mb-2">
+              SHIPPING TO
+            </span>
+            <p className="font-body text-body-md text-light-on-surface">
+              <strong>{order.address.fullName}</strong> · {order.address.phone}
+              <br />
+              {order.address.line1}
+              {order.address.line2 ? `, ${order.address.line2}` : ''}
+              <br />
+              {order.address.city}, {order.address.state} — {order.address.pincode}
             </p>
-          )}
-        </div>
+            {order.giftNote && (
+              <p className="font-body text-body-sm italic text-light-on-surface-variant mt-2">
+                Gift note: “{order.giftNote}”
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="py-6 border-b border-light-outline-variant">
           <span className="font-label text-label-sm uppercase text-light-secondary block mb-3">

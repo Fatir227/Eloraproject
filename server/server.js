@@ -8,7 +8,7 @@ import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
 import pool, { closePool } from './db.js';
 import { logger } from './services/logger.js';
-import { requireAuth, requireUserAuth, optionalUserAuth, signToken, signUserToken } from './middleware/auth.js';
+import { requireAuth, requireUserAuth, optionalUserAuth, optionalSessionAuth, signToken, signUserToken } from './middleware/auth.js';
 import {
   createRazorpayOrder,
   fetchRazorpayPayment,
@@ -22,17 +22,26 @@ import {
 import { deleteUpload, saveUpload, UPLOADS_DIR } from './services/storage.js';
 import {
   OrderError,
+  RECEIPT_TOKEN_TTL_DAYS,
   findOrderByRazorpayOrderId,
+  generateReceiptToken,
   getOrderWithItems,
+  hashReceiptToken,
+  isValidReceiptTokenFormat,
   mapOrder,
+  mapPublicOrderSummary,
   markOrderPaid,
   markOrderPaymentFailed,
+  verifyReceiptTokenHash,
 } from './services/orders.js';
+import {
+  enqueueOrderNotifications,
+  getOutboxSummary,
+  processNotificationOutbox,
+} from './services/outbox.js';
 import {
   isEmailConfigured,
   sendAdminPasswordResetEmail,
-  sendOrderConfirmationEmail,
-  sendOrderConfirmationWhatsApp,
 } from './services/notifications.js';
 
 dotenv.config();
@@ -52,8 +61,13 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const ok = ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype);
-    cb(ok ? null : new Error('Only JPG, PNG, and WEBP images are allowed.'), ok);
+    const okMime = ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype);
+    const original = String(file.originalname || '');
+    const safeName = !original.includes('\0') && !original.includes('..') && !/[\\/]/.test(original);
+    const dot = original.lastIndexOf('.');
+    const ext = dot >= 0 ? original.slice(dot).toLowerCase() : '';
+    const okExt = !ext || ['.jpg', '.jpeg', '.png', '.webp'].includes(ext);
+    cb(okMime && safeName && okExt ? null : new Error('Only JPG, PNG, and WEBP images are allowed.'), okMime && safeName && okExt);
   },
 });
 
@@ -269,6 +283,7 @@ app.use(
     fallthrough: false,
     setHeaders(res) {
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     },
   })
 );
@@ -610,12 +625,15 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
     }
 
     const userId = req.user?.id || null;
+    const receiptToken = generateReceiptToken();
+    const receiptTokenHash = hashReceiptToken(receiptToken);
+    const receiptExpiresAt = new Date(Date.now() + RECEIPT_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
     const [insertOrder] = await conn.query(
       `INSERT INTO orders
         (order_code, user_id, customer_name, customer_phone, customer_email, address, subtotal, discount,
          shipping_method, shipping_cost, coupon_code, amount, currency, payment_method, gift_note,
-         payment_status, razorpay_order_id, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', ?, ?, 'pending', ?, 'new')`,
+         payment_status, razorpay_order_id, receipt_token_hash, receipt_token_expires_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', ?, ?, 'pending', ?, ?, ?, 'new')`,
       [
         orderCode,
         userId,
@@ -632,6 +650,8 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
         paymentMethod,
         giftNote,
         rzpOrder.id,
+        receiptTokenHash,
+        receiptExpiresAt,
       ]
     );
     const orderId = insertOrder.insertId;
@@ -666,6 +686,8 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
     return res.status(201).json({
       orderId,
       orderCode,
+      receiptToken, // returned once to creating client; only SHA-256 hash is stored in DB
+      receiptExpiresAt: receiptExpiresAt.toISOString(),
       subtotal,
       discount,
       shippingCost,
@@ -682,27 +704,17 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
   }
 });
 
-async function sendConfirmation(orderId) {
+// Durably enqueues order confirmation notifications in MySQL outbox and attempts an immediate non-blocking drain.
+async function sendConfirmation(orderId, orderCode) {
   try {
-    const data = await getOrderWithItems(orderId);
-    if (!data) return;
-    const { order, items } = data;
-    const itemsForMail = items.map((i) => ({
-      name: i.product_name || `Product #${i.product_id}`,
-      variant_name: i.variant_name,
-      quantity: i.quantity,
-      price_at_purchase: Number(i.price_at_purchase),
-      product_id: i.product_id,
-    }));
-    const results = await Promise.allSettled([
-      sendOrderConfirmationEmail(order, itemsForMail),
-      sendOrderConfirmationWhatsApp(order),
-    ]);
-    results.forEach((r) => {
-      if (r.status === 'rejected') console.error('Notification error:', r.reason?.message || r.reason);
+    await enqueueOrderNotifications(orderId, orderCode);
+    setImmediate(() => {
+      processNotificationOutbox({ limit: 4 }).catch((err) => {
+        logger.error('outbox_immediate_drain_failed', { code: err?.code });
+      });
     });
   } catch (err) {
-    console.error('Notification setup error:', err.message);
+    logger.error('outbox_schedule_failed', { orderCode, code: err?.code });
   }
 }
 
@@ -769,7 +781,7 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
       method: payment.method || null,
       rawPayload: payment,
     });
-    if (result.newlyPaid) sendConfirmation(order.id);
+    if (result.newlyPaid) await sendConfirmation(order.id, order.order_code);
     const data = await getOrderWithItems(order.id);
     return res.json({ verified: true, order: mapOrder(data.order, data.items) });
   } catch (err) {
@@ -793,13 +805,55 @@ app.post('/api/orders/cancel', orderLimiter, async (req, res, next) => {
   }
 });
 
-// Public order receipt lookup (order code is random and unguessable, rate limited).
-app.get('/api/orders/code/:orderCode', publicFormLimiter, async (req, res, next) => {
+// Protected order lookup:
+// - Admin or owning authenticated customer (Bearer JWT) receives full order details.
+// - Guest presenting a valid, unexpired, unrevoked X-Receipt-Token receives minimal NON-PII tracking info only.
+// - Order code alone NEVER grants access.
+app.get('/api/orders/code/:orderCode', publicFormLimiter, optionalSessionAuth, async (req, res, next) => {
   try {
-    const [rows] = await pool.query('SELECT id FROM orders WHERE order_code = ? LIMIT 1', [clean(req.params.orderCode, 40)]);
-    if (!rows[0]) return res.status(404).json({ error: 'Order not found.' });
-    const data = await getOrderWithItems(rows[0].id);
-    return res.json({ order: mapOrder(data.order, data.items) });
+    const orderCode = clean(req.params.orderCode, 40);
+    if (!orderCode) return res.status(400).json({ error: 'Order code is required.' });
+    const [rows] = await pool.query('SELECT id, user_id, receipt_token_hash, receipt_token_expires_at, receipt_token_revoked_at FROM orders WHERE order_code = ? LIMIT 1', [orderCode]);
+    const meta = rows[0];
+    if (!meta) return res.status(404).json({ error: 'Order not found.' });
+
+    // Full access for admin
+    if (req.admin?.role === 'admin') {
+      const data = await getOrderWithItems(meta.id);
+      return res.json({ order: mapOrder(data.order, data.items) });
+    }
+
+    // Full access for the owning authenticated customer
+    if (req.user?.id && meta.user_id && Number(meta.user_id) === Number(req.user.id)) {
+      const data = await getOrderWithItems(meta.id);
+      return res.json({ order: mapOrder(data.order, data.items) });
+    }
+
+    // Guest receipt token check via X-Receipt-Token header (never in URL path)
+    const tokenHeader = req.headers['x-receipt-token'];
+    const token = typeof tokenHeader === 'string' ? tokenHeader.trim() : '';
+    if (!token) {
+      if (req.user?.id) {
+        return res.status(403).json({ error: 'You do not have permission to view this order.' });
+      }
+      return res.status(401).json({ error: 'Receipt token or sign-in is required to view this order.' });
+    }
+    if (!isValidReceiptTokenFormat(token)) {
+      return res.status(400).json({ error: 'Invalid receipt token format.' });
+    }
+    if (!meta.receipt_token_hash || !verifyReceiptTokenHash(token, meta.receipt_token_hash)) {
+      logger.warn('receipt_lookup_invalid_token', { orderCode });
+      return res.status(403).json({ error: 'Invalid receipt token.' });
+    }
+    if (meta.receipt_token_revoked_at) {
+      return res.status(403).json({ error: 'This receipt link has been revoked.' });
+    }
+    if (meta.receipt_token_expires_at && new Date(meta.receipt_token_expires_at).getTime() < Date.now()) {
+      return res.status(403).json({ error: 'This receipt link has expired.' });
+    }
+
+    const data = await getOrderWithItems(meta.id);
+    return res.json({ order: mapPublicOrderSummary(data.order, data.items) });
   } catch (err) {
     return next(err);
   }
@@ -845,7 +899,7 @@ app.post('/api/payments/webhook', async (req, res) => {
         rawPayload: { event, payment },
       });
       logger.info('webhook_order_paid', { event, orderCode: order.order_code, newlyPaid: result.newlyPaid });
-      if (result.newlyPaid) sendConfirmation(order.id);
+      if (result.newlyPaid) await sendConfirmation(order.id, order.order_code);
       return res.json({ ok: true, newlyPaid: result.newlyPaid });
     }
 
@@ -1366,6 +1420,41 @@ app.patch('/api/admin/orders/:id', requireAuth, async (req, res, next) => {
     const [result] = await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Order not found.' });
     return res.json({ ok: true, id, status });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Revoke a compromised guest receipt token (admin only)
+app.post('/api/admin/orders/:id/revoke-receipt', requireAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const [result] = await pool.query(
+      'UPDATE orders SET receipt_token_revoked_at = NOW() WHERE id = ?',
+      [id]
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ error: 'Order not found.' });
+    logger.info('receipt_token_revoked', { orderId: id });
+    return res.json({ ok: true, id, revoked: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Notification outbox status & manual processing trigger (admin only, zero PII)
+app.get('/api/admin/notifications/status', requireAuth, async (_req, res, next) => {
+  try {
+    return res.json({ summary: await getOutboxSummary() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.post('/api/admin/notifications/process', requireAuth, async (req, res, next) => {
+  try {
+    const limit = Math.min(50, Math.max(1, Number(req.body?.limit) || 20));
+    const stats = await processNotificationOutbox({ limit });
+    return res.json({ ok: true, stats });
   } catch (err) {
     return next(err);
   }

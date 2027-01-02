@@ -102,10 +102,14 @@ CREATE TABLE IF NOT EXISTS orders (
   payment_status ENUM('pending', 'paid', 'failed', 'cancelled') NOT NULL DEFAULT 'pending',
   razorpay_order_id VARCHAR(120) DEFAULT NULL,
   razorpay_payment_id VARCHAR(120) DEFAULT NULL,
+  receipt_token_hash CHAR(64) DEFAULT NULL,
+  receipt_token_expires_at DATETIME DEFAULT NULL,
+  receipt_token_revoked_at DATETIME DEFAULT NULL,
   status ENUM('new', 'processing', 'shipped', 'delivered', 'cancelled') NOT NULL DEFAULT 'new',
   gift_note VARCHAR(255) DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_orders_receipt_token_hash (receipt_token_hash),
   INDEX idx_orders_user (user_id),
   INDEX idx_orders_razorpay (razorpay_order_id),
   INDEX idx_orders_pay_created (payment_status, created_at),
@@ -196,4 +200,23 @@ CREATE TABLE IF NOT EXISTS content_blocks (
   subtext TEXT,
   link VARCHAR(255) DEFAULT NULL,
   INDEX idx_type (type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS notification_outbox (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id INT UNSIGNED NOT NULL,
+  order_code VARCHAR(40) NOT NULL,
+  channel ENUM('email', 'whatsapp') NOT NULL,
+  event_type VARCHAR(64) NOT NULL DEFAULT 'order_confirmation',
+  status ENUM('pending', 'processing', 'sent', 'failed', 'skipped') NOT NULL DEFAULT 'pending',
+  attempts INT UNSIGNED NOT NULL DEFAULT 0,
+  max_attempts INT UNSIGNED NOT NULL DEFAULT 5,
+  next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  sent_at DATETIME DEFAULT NULL,
+  last_error VARCHAR(255) DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_outbox_order_channel_event (order_id, channel, event_type),
+  INDEX idx_outbox_due (status, next_attempt_at),
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

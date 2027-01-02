@@ -1,5 +1,30 @@
 // Order business logic shared by payment verification and Razorpay webhooks.
+import crypto from 'node:crypto';
 import pool from '../db.js';
+
+export const RECEIPT_TOKEN_TTL_DAYS = 90;
+
+export function generateReceiptToken() {
+  // 256 bits (32 random bytes = 64 hex chars), independent of order ID/code/timestamp.
+  return crypto.randomBytes(32).toString('hex');
+}
+
+export function hashReceiptToken(token) {
+  return crypto.createHash('sha256').update(String(token || ''), 'utf8').digest('hex');
+}
+
+export function isValidReceiptTokenFormat(token) {
+  return typeof token === 'string' && /^[0-9a-f]{64}$/i.test(token.trim());
+}
+
+export function verifyReceiptTokenHash(token, storedHash) {
+  if (!isValidReceiptTokenFormat(token) || !storedHash || typeof storedHash !== 'string') return false;
+  const computed = hashReceiptToken(token.trim().toLowerCase());
+  const a = Buffer.from(computed, 'utf8');
+  const b = Buffer.from(storedHash.toLowerCase(), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export class OrderError extends Error {
   constructor(message, status = 400) {
@@ -218,5 +243,32 @@ export function mapOrder(order, items = []) {
       quantity: Number(i.quantity) || 0,
       image: i.product_image || '',
     })),
+  };
+}
+
+/**
+ * Minimal non-PII guest order tracking representation.
+ * Explicitly excludes customer name, email, phone, delivery address,
+ * Razorpay payment/order IDs, gift notes, user_id, and receipt token hash.
+ */
+export function mapPublicOrderSummary(order, items = []) {
+  const full = mapOrder(order, items);
+  return {
+    id: full.id,
+    orderCode: full.orderCode,
+    createdAt: full.createdAt,
+    status: full.status,
+    paymentStatus: full.paymentStatus,
+    paymentLabel: full.paymentLabel,
+    shippingMethod: full.shippingMethod,
+    shippingLabel: full.shippingLabel,
+    estimatedDelivery: full.estimatedDelivery,
+    couponCode: full.couponCode,
+    subtotal: full.subtotal,
+    discount: full.discount,
+    shippingCost: full.shippingCost,
+    total: full.total,
+    isPublicSummary: true,
+    items: full.items,
   };
 }
