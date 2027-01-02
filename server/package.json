@@ -11,6 +11,8 @@
     "dev": "node --watch server.js",
     "seed": "node seed.js",
     "migrate": "node migrate.js",
+    "notifications:process": "node scripts/processNotifications.js",
+    "test:unit": "node tests/security-unit.test.js",
     "test": "node tests/integration.test.js"
   },
   "dependencies": {

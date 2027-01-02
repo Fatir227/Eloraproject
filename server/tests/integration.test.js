@@ -578,9 +578,71 @@ async function main() {
     const [[zoyaEnd]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [zoyaVar.id]);
     check('first buyer gets the last unit, second buyer is blocked (no negative stock)', vA.status === 200 && vB.status === 409 && Number(zoyaEnd.stock) === 0, `A=${vA.status} B=${vB.status} stock=${zoyaEnd.stock}`);
 
-    // 7) Guest order lookup by code.
-    const lookup = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`);
-    check('order lookup by code works', lookup.status === 200 && lookup.json?.order?.paymentStatus === 'paid');
+    // 7) Secure guest receipt token & privacy checks (no PII leaked on public lookup).
+    const lookupNoTok = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`);
+    check('order lookup without token returns 401', lookupNoTok.status === 401);
+
+    const lookupMalformed = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { headers: { 'X-Receipt-Token': 'short-bad' } });
+    check('order lookup with malformed token returns 400', lookupMalformed.status === 400);
+
+    const lookupWrong = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { headers: { 'X-Receipt-Token': 'a'.repeat(64) } });
+    check('order lookup with wrong token returns 403', lookupWrong.status === 403);
+
+    const lookupGuestOk = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { headers: { 'X-Receipt-Token': order3.receiptToken } });
+    const pubOrd = lookupGuestOk.json?.order || {};
+    check(
+      'valid receipt token returns minimal non-PII summary',
+      lookupGuestOk.status === 200 &&
+        pubOrd.paymentStatus === 'paid' &&
+        pubOrd.customer === undefined &&
+        pubOrd.address === undefined &&
+        pubOrd.razorpayPaymentId === undefined &&
+        pubOrd.razorpayOrderId === undefined &&
+        pubOrd.receipt_token_hash === undefined
+    );
+
+    const [[rawOrder3]] = await db.query('SELECT receipt_token_hash FROM orders WHERE id = ?', [order3.orderId]);
+    check('receipt token stored only as SHA-256 hash (not plaintext)', rawOrder3.receipt_token_hash && rawOrder3.receipt_token_hash !== order3.receiptToken && rawOrder3.receipt_token_hash.length === 64);
+
+    // Owner customer gets full order via Bearer token
+    const lookupOwner = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { token: userToken });
+    check('owning customer gets full order details', lookupOwner.status === 200 && Boolean(lookupOwner.json?.order?.customer?.email));
+
+    // Another customer is denied access (403)
+    const otherReg = await api('POST', '/api/users/register', {
+      body: { name: 'Other Buyer', email: `other-${RUN_ID}@example.com`, phone: '9845099999', password: TEST_PASSWORD },
+    });
+    const otherToken = otherReg.json?.token || '';
+    const lookupOther = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { token: otherToken });
+    check('another customer cannot access order (403)', lookupOther.status === 403);
+    if (otherReg.json?.user?.id) {
+      await db.query('DELETE FROM users WHERE id = ?', [otherReg.json.user.id]).catch(() => {});
+    }
+
+    // Admin gets full order
+    const lookupAdmin = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { token: adminToken });
+    check('admin gets full order details', lookupAdmin.status === 200 && Boolean(lookupAdmin.json?.order?.customer?.email));
+
+    // Expired token -> 403
+    await db.query('UPDATE orders SET receipt_token_expires_at = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE id = ?', [order3.orderId]);
+    const lookupExpired = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { headers: { 'X-Receipt-Token': order3.receiptToken } });
+    check('expired receipt token returns 403', lookupExpired.status === 403);
+
+    // Revoked token -> 403
+    await db.query('UPDATE orders SET receipt_token_expires_at = DATE_ADD(NOW(), INTERVAL 90 DAY) WHERE id = ?', [order3.orderId]);
+    const revokeRes = await api('POST', `/api/admin/orders/${order3.orderId}/revoke-receipt`, { token: adminToken });
+    const lookupRevoked = await api('GET', `/api/orders/code/${encodeURIComponent(order3.orderCode)}`, { headers: { 'X-Receipt-Token': order3.receiptToken } });
+    check('revoked receipt token returns 403', revokeRes.status === 200 && lookupRevoked.status === 403);
+
+    // Missing order -> 404
+    const lookupMissing = await api('GET', '/api/orders/code/ELR-DOES-NOT-EXIST');
+    check('missing order code returns 404', lookupMissing.status === 404);
+
+    // Notification outbox status endpoint (admin only, zero PII)
+    const outboxStatus = await api('GET', '/api/admin/notifications/status', { token: adminToken });
+    check('admin notifications status returns counts without PII', outboxStatus.status === 200 && typeof outboxStatus.json?.summary?.sent === 'number' && typeof outboxStatus.json?.summary?.pending === 'number');
+    const outboxUnauth = await api('GET', '/api/admin/notifications/status');
+    check('notifications status rejects unauthenticated access', outboxUnauth.status === 401);
 
     // 8) Customer order history.
     const hist = await api('GET', '/api/users/orders', { token: userToken });
