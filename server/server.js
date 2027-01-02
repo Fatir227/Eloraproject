@@ -7,7 +7,16 @@ import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
 import pool from './db.js';
 import { requireAuth, requireUserAuth, optionalUserAuth, signToken, signUserToken } from './middleware/auth.js';
-import { createRazorpayOrder, fetchRazorpayPayment, isRazorpayConfigured, verifyRazorpaySignature, verifyRazorpayWebhookSignature } from './services/razorpay.js';
+import {
+  createRazorpayOrder,
+  fetchRazorpayPayment,
+  getRazorpayMissingConfigMessage,
+  getRazorpayMode,
+  isRazorpayConfigured,
+  isRazorpayWebhookConfigured,
+  verifyRazorpaySignature,
+  verifyRazorpayWebhookSignature,
+} from './services/razorpay.js';
 import { deleteUpload, saveUpload, UPLOADS_DIR } from './services/storage.js';
 import {
   OrderError,
@@ -262,11 +271,16 @@ const publicFormLimiter = rateLimit({
  * Health
  * ------------------------------------------------------- */
 app.get('/api/health', async (_req, res) => {
+  const payments = {
+    razorpayConfigured: isRazorpayConfigured(),
+    mode: getRazorpayMode(),
+    webhookConfigured: isRazorpayWebhookConfigured(),
+  };
   try {
     await pool.query('SELECT 1');
-    return res.json({ ok: true, db: 'up', time: new Date().toISOString() });
+    return res.json({ ok: true, db: 'up', payments, time: new Date().toISOString() });
   } catch (err) {
-    return res.status(503).json({ ok: false, db: 'down', error: err.code || 'DB_ERROR' });
+    return res.status(503).json({ ok: false, db: 'down', payments, error: err.code || 'DB_ERROR' });
   }
 });
 
@@ -425,7 +439,7 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
     if (itemsInput.length === 0) return res.status(400).json({ error: 'Cart is empty.' });
     if (itemsInput.length > 50) return res.status(400).json({ error: 'Too many items in one order.' });
     if (!isRazorpayConfigured()) {
-      return res.status(503).json({ error: 'Online payment is not configured on the server yet. Add Razorpay keys to the backend.' });
+      return res.status(503).json({ error: getRazorpayMissingConfigMessage() });
     }
 
     await conn.beginTransaction();
@@ -522,6 +536,9 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
       });
       rzpOrder = created.order;
       keyId = created.keyId;
+      if (!rzpOrder?.id) {
+        throw new Error('Razorpay returned an order without an ID.');
+      }
     } catch (rzpErr) {
       await conn.rollback();
       console.error('Razorpay order creation failed:', rzpErr?.message || rzpErr);
@@ -640,7 +657,7 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
       return res.status(400).json({ error: 'Missing Razorpay verification fields.' });
     }
     if (!isRazorpayConfigured()) {
-      return res.status(503).json({ error: 'Online payment is not configured on the server yet.' });
+      return res.status(503).json({ error: getRazorpayMissingConfigMessage() });
     }
 
     const order = await findOrderByRazorpayOrderId(razorpayOrderId);
@@ -661,12 +678,14 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
       return res.status(502).json({ error: 'Could not confirm the payment with Razorpay. Please try again.' });
     }
     const expectedPaise = Math.round(Number(order.amount) * 100);
+    const expectedCurrency = String(order.currency || 'INR').toUpperCase();
+    const actualCurrency = String(payment?.currency || '').toUpperCase();
     const statusOk = ['captured', 'authorized'].includes(payment?.status);
     if (
       !payment ||
       payment.order_id !== razorpayOrderId ||
       Number(payment.amount) !== expectedPaise ||
-      (payment.currency || 'INR') !== (order.currency || 'INR') ||
+      actualCurrency !== expectedCurrency ||
       !statusOk
     ) {
       await markOrderPaymentFailed(order.id, { razorpayPaymentId, rawPayload: payment || null }).catch(() => {});
@@ -717,41 +736,52 @@ app.get('/api/orders/code/:orderCode', async (req, res, next) => {
 
 /* ---------------------------------------------------------
  * RAZORPAY WEBHOOK: POST /api/payments/webhook
- * Verifies X-Razorpay-Signature over the raw body.
+ * Verifies X-Razorpay-Signature strictly over the raw request body.
  * ------------------------------------------------------- */
 app.post('/api/payments/webhook', async (req, res) => {
   try {
+    if (!isRazorpayWebhookConfigured()) {
+      return res.status(503).json({ error: 'Razorpay webhook secret is not configured on the server.' });
+    }
     const signature = req.headers['x-razorpay-signature'];
-    const raw = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
+    const raw = req.rawBody;
     if (!verifyRazorpayWebhookSignature(raw, signature)) {
       return res.status(400).json({ error: 'Invalid webhook signature.' });
     }
     const event = req.body?.event;
     const payment = req.body?.payload?.payment?.entity;
-    const razorpayOrderId = payment?.order_id;
+    const orderEntity = req.body?.payload?.order?.entity;
+    const razorpayOrderId = payment?.order_id || orderEntity?.id;
 
     if (event === 'payment.captured' || event === 'order.paid') {
       if (!razorpayOrderId || !payment?.id) return res.json({ ok: true, ignored: true });
       const order = await findOrderByRazorpayOrderId(razorpayOrderId);
       if (!order) return res.json({ ok: true, ignored: true });
-      if (Number(payment.amount) !== Math.round(Number(order.amount) * 100) || (payment.currency || 'INR') !== (order.currency || 'INR')) {
-        console.error(`Webhook amount mismatch for order ${order.order_code}`);
+      const expectedPaise = Math.round(Number(order.amount) * 100);
+      const expectedCurrency = String(order.currency || 'INR').toUpperCase();
+      const actualCurrency = String(payment.currency || '').toUpperCase();
+      if (Number(payment.amount) !== expectedPaise || actualCurrency !== expectedCurrency) {
+        console.error(`Webhook amount/currency mismatch for order ${order.order_code}`);
         return res.json({ ok: true, ignored: true });
       }
       const result = await markOrderPaid(order.id, {
         razorpayPaymentId: payment.id,
         method: payment.method || null,
-        rawPayload: payment,
+        rawPayload: { event, payment },
       });
       if (result.newlyPaid) sendConfirmation(order.id);
-      return res.json({ ok: true });
+      return res.json({ ok: true, newlyPaid: result.newlyPaid });
     }
 
     if (event === 'payment.failed') {
       if (!razorpayOrderId) return res.json({ ok: true, ignored: true });
       const order = await findOrderByRazorpayOrderId(razorpayOrderId);
       if (!order) return res.json({ ok: true, ignored: true });
-      await markOrderPaymentFailed(order.id, { razorpayPaymentId: payment?.id || null, reason: payment?.error_description || null, rawPayload: payment || null });
+      await markOrderPaymentFailed(order.id, {
+        razorpayPaymentId: payment?.id || null,
+        reason: payment?.error_description || null,
+        rawPayload: { event, payment: payment || null },
+      });
       return res.json({ ok: true });
     }
 
@@ -1820,4 +1850,10 @@ app.use((err, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT) || 4000;
-app.listen(port, '0.0.0.0', () => console.log(`ELARA API running on http://0.0.0.0:${port}`));
+app.listen(port, '0.0.0.0', () => {
+  const mode = getRazorpayMode();
+  const rzpStatus = isRazorpayConfigured()
+    ? `Razorpay configured (${mode || 'custom'} mode${isRazorpayWebhookConfigured() ? ', webhook ready' : ', webhook secret missing'})`
+    : 'Razorpay not configured — payment endpoints disabled (503)';
+  console.log(`ELARA API running on http://0.0.0.0:${port} · ${rzpStatus}`);
+});

@@ -21,6 +21,7 @@ export default function CheckoutPage() {
     checkoutDraft,
     setCheckoutDraft,
     saveConfirmedOrder,
+    showToast,
   } = useStore();
 
   const navigate = useNavigate();
@@ -91,6 +92,7 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!validate()) return;
     setSubmitError('');
     setSubmitting(true);
@@ -142,6 +144,9 @@ export default function CheckoutPage() {
           email: checkoutDraft.email.trim(),
           contact: checkoutDraft.phone.trim(),
         },
+        notes: {
+          order_code: created.orderCode,
+        },
         theme: { color: '#432A15' },
         handler: async (response) => {
           try {
@@ -180,7 +185,7 @@ export default function CheckoutPage() {
               items: verified.order.items.map((i) => ({
                 productId: i.productId,
                 name: i.name,
-                variantName: 'Standard',
+                variantName: i.variantName || 'Standard',
                 price: i.price,
                 quantity: i.quantity,
                 image: i.image,
@@ -188,13 +193,16 @@ export default function CheckoutPage() {
             });
             navigate(`/order-confirmation/${verified.order.orderCode}`, { replace: true });
           } catch (verifyErr) {
-            setSubmitError(verifyErr.message || 'Payment verification failed.');
+            const msg = verifyErr.message || 'Payment verification failed.';
+            setSubmitError(msg);
+            showToast(msg, 'error');
             setSubmitting(false);
           }
         },
         modal: {
           ondismiss: () => {
             setSubmitting(false);
+            showToast('Payment cancelled. Your bag is saved so you can try again.');
             // Release the pending order when the customer closes the payment window.
             storefrontFetch('/api/orders/cancel', {
               method: 'POST',
@@ -202,6 +210,15 @@ export default function CheckoutPage() {
             }).catch(() => {});
           },
         },
+      });
+      rzp.on('payment.failed', (failure) => {
+        const desc =
+          failure?.error?.description ||
+          failure?.error?.reason ||
+          'Payment failed. Please try again with another payment method.';
+        setSubmitError(desc);
+        showToast(desc, 'error');
+        setSubmitting(false);
       });
       rzp.open();
     } catch (err) {
@@ -448,7 +465,7 @@ export default function CheckoutPage() {
                 3. Payment Method
               </h2>
               <span className="font-label text-label-sm uppercase text-light-secondary">
-                MOCK ONLY
+                RAZORPAY
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

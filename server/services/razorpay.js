@@ -12,6 +12,26 @@ export function isRazorpayConfigured() {
   return Boolean(keyId && keySecret);
 }
 
+export function isRazorpayWebhookConfigured() {
+  return Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+}
+
+export function getRazorpayMode() {
+  const { keyId } = getKeys();
+  if (keyId.startsWith('rzp_test_')) return 'test';
+  if (keyId.startsWith('rzp_live_')) return 'live';
+  return null;
+}
+
+export function getRazorpayMissingConfigMessage() {
+  const { keyId, keySecret } = getKeys();
+  const missing = [];
+  if (!keyId) missing.push('RAZORPAY_KEY_ID');
+  if (!keySecret) missing.push('RAZORPAY_KEY_SECRET');
+  if (missing.length === 0) return null;
+  return `Online payment is disabled because ${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} not configured on the server.`;
+}
+
 function apiBase() {
   return (process.env.RAZORPAY_API_URL || 'https://api.razorpay.com').replace(/\/+$/, '');
 }
@@ -19,7 +39,9 @@ function apiBase() {
 async function razorpayRequest(method, apiPath, body) {
   const { keyId, keySecret } = getKeys();
   if (!keyId || !keySecret) {
-    throw new Error('Razorpay keys are not configured on the server.');
+    const err = new Error(getRazorpayMissingConfigMessage() || 'Razorpay keys are not configured on the server.');
+    err.statusCode = 503;
+    throw err;
   }
   const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
   const res = await fetch(`${apiBase()}/v1${apiPath}`, {
@@ -41,9 +63,13 @@ async function razorpayRequest(method, apiPath, body) {
 }
 
 export async function createRazorpayOrder({ amountInINR, receipt, notes = {} }) {
+  const amountPaise = Math.round(Number(amountInINR) * 100);
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
+    throw new Error('Order amount must be greater than zero.');
+  }
   const { keyId } = getKeys();
   const order = await razorpayRequest('POST', '/orders', {
-    amount: Math.round(Number(amountInINR) * 100), // paise
+    amount: amountPaise, // paise
     currency: 'INR',
     receipt,
     notes,
@@ -75,10 +101,12 @@ export function verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, ra
   return crypto.timingSafeEqual(a, b);
 }
 
-// Webhook signature: HMAC-SHA256 of the raw request body using the webhook secret.
+// Webhook signature: HMAC-SHA256 of the raw request body bytes using RAZORPAY_WEBHOOK_SECRET.
 export function verifyRazorpayWebhookSignature(rawBody, signature) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET || '';
-  if (!secret || !signature || !rawBody) return false;
+  if (!secret || !signature) return false;
+  const isValidRaw = (Buffer.isBuffer(rawBody) && rawBody.length > 0) || (typeof rawBody === 'string' && rawBody.length > 0);
+  if (!isValidRaw) return false;
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   const a = Buffer.from(expected, 'utf8');
   const b = Buffer.from(String(signature), 'utf8');

@@ -47,9 +47,9 @@ export const SHIPPING_OPTIONS = [
 ];
 
 export const PAYMENT_METHODS = [
-  { id: 'upi', label: 'UPI (GPay, PhonePe, Paytm)', note: 'Instant mock verification' },
-  { id: 'card', label: 'Credit / Debit Card', note: 'Visa, Mastercard, RuPay (demo)' },
-  { id: 'netbanking', label: 'Net Banking', note: 'All major Indian banks (demo)' },
+  { id: 'upi', label: 'UPI (GPay, PhonePe, Paytm)', note: 'Securely processed via Razorpay' },
+  { id: 'card', label: 'Credit / Debit Card', note: 'Visa, Mastercard, RuPay via Razorpay' },
+  { id: 'netbanking', label: 'Net Banking', note: 'All major Indian banks via Razorpay' },
 ];
 
 export function evaluateCoupon(code, subtotal) {

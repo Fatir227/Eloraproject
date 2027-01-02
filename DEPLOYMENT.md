@@ -61,10 +61,10 @@ The single login page is `#/login`. Customers and the admin sign in on the same 
 
 ```bash
 npm run build             # frontend production build
-cd server && npm test     # 80 backend integration checks against real MySQL + a local Razorpay mock
+cd server && npm test     # 92 backend integration checks against real MySQL + a local Razorpay mock
 ```
 
-`npm test` starts the API on port 4099, mocks the Razorpay REST API on port 4100, and cleans up its own test data (products, users, orders, coupons, reviews) and restores stock afterwards. MySQL must be running and seeded. It never touches real Razorpay.
+`npm test` starts the API on port 4099, mocks the Razorpay REST API on port 4100, and also checks non-payment mode on port 4101 with missing Razorpay credentials. It cleans up its own test data (products, users, orders, coupons, reviews) and restores stock afterwards. MySQL must be running and seeded. It never touches real Razorpay.
 
 ---
 
@@ -144,15 +144,59 @@ npm run migrate && npm start
 6. Open `https://<your-service>.onrender.com/api/health` → `{"ok":true,"db":"up"}`.
 7. Change the admin password after the first login (`#/admin/settings`).
 
-### 3.1 Razorpay webhook
+### 3.1 Razorpay Setup (Render Environment, Webhook, Testing & Live Mode)
 
-In the Razorpay dashboard → Settings → Webhooks:
+1. **Add Razorpay credentials in Render Environment**
+   - Open Render Dashboard → your backend Web Service → **Environment**.
+   - Add:
+     ```env
+     RAZORPAY_KEY_ID=<test or live key id>
+     RAZORPAY_KEY_SECRET=<test or live key secret>
+     RAZORPAY_WEBHOOK_SECRET=<strong random secret matching Razorpay webhook>
+     ```
+   - Never add `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, or any `VITE_RAZORPAY_*` secret variable to Vercel or frontend `.env` files.
+   - Save changes and wait for Render to redeploy.
 
-- URL: `https://<your-service>.onrender.com/api/payments/webhook`
-- Events: `payment.captured`, `payment.failed`, `order.paid`
-- Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
+2. **Configure the Razorpay Test Mode webhook**
+   - Open Razorpay Dashboard (toggle **Test Mode** on) → **Account & Settings** → **Webhooks** → **+ Add New Webhook**.
+   - **Webhook URL:** `https://<your-render-service>.onrender.com/api/payments/webhook`
+   - **Secret:** enter the exact same value you set in `RAZORPAY_WEBHOOK_SECRET`.
+   - **Active Events:** check `payment.captured`, `payment.failed`, and `order.paid`.
+   - Click **Create Webhook**.
+   - Note: The webhook verifies `X-Razorpay-Signature` strictly against the raw request body, checks exact amount (paise) and currency (`INR`), and handles duplicate deliveries idempotently without deducting stock twice or sending duplicate notifications. If `RAZORPAY_WEBHOOK_SECRET` is missing, the endpoint returns `503`.
 
-The webhook verifies the signature over the raw body, checks the amount and currency, and is idempotent (a repeat event never decrements stock twice).
+3. **Verify the backend payment endpoint**
+   - Call:
+     ```bash
+     curl https://<your-render-service>.onrender.com/api/health
+     ```
+   - Confirm the JSON response includes:
+     ```json
+     "payments": {
+       "razorpayConfigured": true,
+       "mode": "test",
+       "webhookConfigured": true
+     }
+     ```
+   - No API keys or secrets are ever exposed in `/api/health`. If `RAZORPAY_KEY_ID` or `RAZORPAY_KEY_SECRET` is missing, the server stays up for non-payment APIs and returns `503` on `/api/orders` and `/api/orders/verify`.
+
+4. **Perform a Test Mode transaction**
+   - Open the deployed storefront, add an item to the bag, and go to `#/checkout`.
+   - Enter shipping details and click **PLACE ORDER** — Razorpay Checkout opens in Test Mode using the backend-generated `razorpayOrderId` and public `keyId`.
+   - Complete payment using Razorpay's official test cards or test UPI ID (`success@razorpay`). Test failure/retry using `failure@razorpay` or a declining test card.
+   - Confirm:
+     - Redirects to `#/order-confirmation/<ORDER_CODE>`.
+     - Order appears as **paid / Confirmed** in `#/admin/orders` and customer history.
+     - Variant & product stock decrement **exactly once** in `#/admin/inventory`.
+     - Webhook deliveries show `200` in Razorpay Dashboard → **Webhooks → Recent Deliveries**.
+
+5. **Switch to Live Mode later**
+   - In Razorpay Dashboard, switch from **Test Mode** to **Live Mode** (after KYC activation).
+   - Generate Live Mode API Keys (`rzp_live_...`).
+   - Recreate the webhook in **Live Mode** pointing to the same URL (`https://<your-render-service>.onrender.com/api/payments/webhook`) with `payment.captured`, `payment.failed`, and `order.paid`, and a fresh `RAZORPAY_WEBHOOK_SECRET`.
+   - Update `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in Render → **Environment** and redeploy.
+   - Verify `/api/health` shows `"mode": "live"` and `"webhookConfigured": true`.
+   - Rotate any Test Mode secrets if they were ever shared in chat or tickets.
 
 ---
 

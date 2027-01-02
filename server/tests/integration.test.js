@@ -97,7 +97,7 @@ const mockServer = http.createServer((req, res) => {
         entity: 'payment',
         order_id: body.order_id,
         amount: body.amount,
-        currency: body.currency || 'INR',
+        currency: body.currency !== undefined ? body.currency : 'INR',
         status: body.status || 'captured',
         method: 'upi',
       });
@@ -184,6 +184,7 @@ async function main() {
     console.log('\nCatalogue / public API');
     const health = await api('GET', '/api/health');
     check('health returns db up', health.status === 200 && health.json?.db === 'up');
+    check('health reports razorpay configured in test mode without exposing keys', health.json?.payments?.razorpayConfigured === true && health.json?.payments?.mode === 'test' && health.json?.payments?.webhookConfigured === true && !JSON.stringify(health.json || {}).includes(KEY_SECRET));
 
     const productsRes = await api('GET', '/api/products');
     const products = productsRes.json?.products || [];
@@ -367,6 +368,30 @@ async function main() {
     });
     check('verify rejects payment amount mismatch', wrongAmount.status === 400, JSON.stringify(wrongAmount.json));
 
+    // 2b) Correct signature and amount, but currency mismatch (USD) -> rejected.
+    const payUsd = `pay_usd_${RUN_ID}`;
+    await fetch(`${MOCK_BASE}/__register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payment_id: payUsd, order_id: order2.razorpayOrderId, amount: Math.round(order2.amount * 100), currency: 'USD' }),
+    });
+    const wrongCurrency = await api('POST', '/api/orders/verify', {
+      body: { razorpay_order_id: order2.razorpayOrderId, razorpay_payment_id: payUsd, razorpay_signature: signPayment(order2.razorpayOrderId, payUsd) },
+    });
+    check('verify rejects payment currency mismatch (USD)', wrongCurrency.status === 400, JSON.stringify(wrongCurrency.json));
+
+    // 2c) Missing currency field -> rejected strictly (no silent INR default).
+    const payNoCur = `pay_nocur_${RUN_ID}`;
+    await fetch(`${MOCK_BASE}/__register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payment_id: payNoCur, order_id: order2.razorpayOrderId, amount: Math.round(order2.amount * 100), currency: '' }),
+    });
+    const missingCurrency = await api('POST', '/api/orders/verify', {
+      body: { razorpay_order_id: order2.razorpayOrderId, razorpay_payment_id: payNoCur, razorpay_signature: signPayment(order2.razorpayOrderId, payNoCur) },
+    });
+    check('verify rejects missing payment currency', missingCurrency.status === 400, JSON.stringify(missingCurrency.json));
+
     // 3) Valid payment: paid + stock decremented once; repeat verify is idempotent.
     const order3 = (
       await api('POST', '/api/orders', {
@@ -433,6 +458,64 @@ async function main() {
     const [[stockWh2]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
     check('repeat webhook does not decrement stock again', Number(stockWh2.stock) === Number(stockWh.stock));
 
+    // 4b) Webhook: payment.failed marks pending order failed without deducting stock, then retry succeeds once.
+    const orderRetry = (
+      await api('POST', '/api/orders', {
+        token: userToken,
+        body: { ...payBase, items: [{ product_id: tara.id, variant_id: taraVariant.id, quantity: 1 }] },
+      })
+    ).json;
+    createdOrderIds.push(orderRetry.orderId);
+    const failRaw = JSON.stringify({
+      event: 'payment.failed',
+      payload: { payment: { entity: { id: `pay_fail_${RUN_ID}`, order_id: orderRetry.razorpayOrderId, amount: Math.round(orderRetry.amount * 100), currency: 'INR', error_description: 'Card declined' } } },
+    });
+    const whFail = await api('POST', '/api/payments/webhook', { body: failRaw, raw: true, headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': signWebhook(failRaw) } });
+    const [[failedRow]] = await db.query('SELECT payment_status FROM orders WHERE id = ?', [orderRetry.orderId]);
+    const [[stockAfterFail]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
+    check('webhook payment.failed marks order failed without stock change', whFail.status === 200 && failedRow.payment_status === 'failed' && Number(stockAfterFail.stock) === Number(stockWh.stock));
+
+    const payRetryOk = `pay_retry_ok_${RUN_ID}`;
+    await fetch(`${MOCK_BASE}/__register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payment_id: payRetryOk, order_id: orderRetry.razorpayOrderId, amount: Math.round(orderRetry.amount * 100), currency: 'INR' }),
+    });
+    const retryVerify = await api('POST', '/api/orders/verify', {
+      body: { razorpay_order_id: orderRetry.razorpayOrderId, razorpay_payment_id: payRetryOk, razorpay_signature: signPayment(orderRetry.razorpayOrderId, payRetryOk) },
+    });
+    const [[stockAfterRetry]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
+    check('payment retry after failure succeeds and deducts stock once', retryVerify.status === 200 && retryVerify.json?.order?.paymentStatus === 'paid' && Number(stockAfterRetry.stock) === Number(stockWh.stock) - 1);
+
+    // 4c) Webhook: order.paid + currency mismatch ignored safely + duplicate idempotency.
+    const orderPaidEv = (
+      await api('POST', '/api/orders', {
+        token: userToken,
+        body: { ...payBase, items: [{ product_id: tara.id, variant_id: taraVariant.id, quantity: 1 }] },
+      })
+    ).json;
+    createdOrderIds.push(orderPaidEv.orderId);
+    const badCurWh = JSON.stringify({
+      event: 'order.paid',
+      payload: { payment: { entity: { id: `pay_op_bad_${RUN_ID}`, order_id: orderPaidEv.razorpayOrderId, amount: Math.round(orderPaidEv.amount * 100), currency: 'USD', method: 'card' } } },
+    });
+    await api('POST', '/api/payments/webhook', { body: badCurWh, raw: true, headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': signWebhook(badCurWh) } });
+    const [[stillPending]] = await db.query('SELECT payment_status FROM orders WHERE id = ?', [orderPaidEv.orderId]);
+    check('webhook order.paid ignores currency mismatch without updating order', stillPending.payment_status === 'pending');
+
+    const opRaw = JSON.stringify({
+      event: 'order.paid',
+      payload: {
+        order: { entity: { id: orderPaidEv.razorpayOrderId, status: 'paid' } },
+        payment: { entity: { id: `pay_op_${RUN_ID}`, order_id: orderPaidEv.razorpayOrderId, amount: Math.round(orderPaidEv.amount * 100), currency: 'INR', method: 'card' } },
+      },
+    });
+    const opOk = await api('POST', '/api/payments/webhook', { body: opRaw, raw: true, headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': signWebhook(opRaw) } });
+    const [[stockOp1]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
+    const opDup = await api('POST', '/api/payments/webhook', { body: opRaw, raw: true, headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': signWebhook(opRaw) } });
+    const [[stockOp2]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
+    check('webhook order.paid marks paid once and ignores duplicate', opOk.status === 200 && opOk.json?.newlyPaid === true && opDup.status === 200 && opDup.json?.newlyPaid === false && Number(stockOp1.stock) === Number(stockAfterRetry.stock) - 1 && Number(stockOp2.stock) === Number(stockOp1.stock));
+
     // 5) Cancel flow releases order without touching stock.
     const order5 = (
       await api('POST', '/api/orders', {
@@ -444,7 +527,7 @@ async function main() {
     const cancel = await api('POST', '/api/orders/cancel', { body: { razorpay_order_id: order5.razorpayOrderId } });
     const [[cancelRow]] = await db.query('SELECT payment_status, status FROM orders WHERE id = ?', [order5.orderId]);
     const [[stockCancel]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
-    check('cancelled order has no stock change', cancel.status === 200 && cancelRow.payment_status === 'cancelled' && Number(stockCancel.stock) === Number(stockWh.stock));
+    check('cancelled order has no stock change', cancel.status === 200 && cancelRow.payment_status === 'cancelled' && Number(stockCancel.stock) === Number(stockOp2.stock));
 
     // 6) Stock guard: never oversell.
     const zoya = products.find((p) => p.slug === 'zoya-emerald-drops');
@@ -558,6 +641,58 @@ async function main() {
     check('Vercel preview origin is allowed', corsVercel.headers.get('access-control-allow-origin') === 'https://eloraproject-git-preview.vercel.app');
     const corsEvil = await api('GET', '/api/health', { headers: { Origin: 'https://evil.example.com' } });
     check('unknown origin is not allowed', !corsEvil.headers.get('access-control-allow-origin'));
+
+    /* ---------- Missing Razorpay credentials (non-payment mode) ---------- */
+    console.log('\nMissing Razorpay credentials');
+    const NO_KEY_PORT = 4101;
+    const noKeyChild = spawn(process.execPath, ['server.js'], {
+      cwd: SERVER_DIR,
+      env: {
+        ...process.env,
+        PORT: String(NO_KEY_PORT),
+        RAZORPAY_KEY_ID: '',
+        RAZORPAY_KEY_SECRET: '',
+        RAZORPAY_WEBHOOK_SECRET: '',
+        JWT_SECRET: process.env.JWT_SECRET || 'integration-test-secret-value-1234567890',
+      },
+      stdio: 'ignore',
+    });
+    try {
+      let upNoKey = false;
+      for (let i = 0; i < 40; i += 1) {
+        try {
+          const r = await fetch(`http://127.0.0.1:${NO_KEY_PORT}/api/health`);
+          if (r.ok) {
+            upNoKey = true;
+            break;
+          }
+        } catch {}
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      check('server still runs without Razorpay credentials', upNoKey);
+      const nkHealth = await (await fetch(`http://127.0.0.1:${NO_KEY_PORT}/api/health`)).json();
+      check('health reports payments disabled when keys missing', nkHealth?.payments?.razorpayConfigured === false && nkHealth?.payments?.webhookConfigured === false);
+      const nkOrder = await fetch(`http://127.0.0.1:${NO_KEY_PORT}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payBase, items: [{ product_id: tara.id, variant_id: taraVariant.id, quantity: 1 }] }),
+      });
+      check('POST /api/orders returns 503 when Razorpay keys missing', nkOrder.status === 503);
+      const nkVerify = await fetch(`http://127.0.0.1:${NO_KEY_PORT}/api/orders/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ razorpay_order_id: 'o', razorpay_payment_id: 'p', razorpay_signature: 's' }),
+      });
+      check('POST /api/orders/verify returns 503 when Razorpay keys missing', nkVerify.status === 503);
+      const nkWh = await fetch(`http://127.0.0.1:${NO_KEY_PORT}/api/payments/webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': 'abc' },
+        body: JSON.stringify({ event: 'payment.captured' }),
+      });
+      check('POST /api/payments/webhook returns 503 when webhook secret missing', nkWh.status === 503);
+    } finally {
+      noKeyChild.kill();
+    }
 
     /* ---------- Unknown API route ---------- */
     const notFound = await api('GET', '/api/nope');
