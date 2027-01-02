@@ -54,6 +54,7 @@ function slugify(value, id) {
 export async function migrate({ quiet = false } = {}) {
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   const statements = schema
+    .replace(/^\s*--.*$/gm, '')
     .split(';')
     .map((s) => s.trim())
     .filter(Boolean);
