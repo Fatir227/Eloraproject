@@ -36,6 +36,8 @@ function apiBase() {
   return (process.env.RAZORPAY_API_URL || 'https://api.razorpay.com').replace(/\/+$/, '');
 }
 
+const RAZORPAY_TIMEOUT_MS = Number(process.env.RAZORPAY_TIMEOUT_MS) || 15000;
+
 async function razorpayRequest(method, apiPath, body) {
   const { keyId, keySecret } = getKeys();
   if (!keyId || !keySecret) {
@@ -44,14 +46,24 @@ async function razorpayRequest(method, apiPath, body) {
     throw err;
   }
   const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-  const res = await fetch(`${apiBase()}/v1${apiPath}`, {
-    method,
-    headers: {
-      Authorization: `Basic ${auth}`,
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${apiBase()}/v1${apiPath}`, {
+      method,
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (fetchErr) {
+    const isTimeout = fetchErr?.name === 'TimeoutError' || fetchErr?.name === 'AbortError';
+    const err = new Error(isTimeout ? 'Razorpay API request timed out.' : 'Could not reach Razorpay API.');
+    err.statusCode = isTimeout ? 504 : 502;
+    err.code = isTimeout ? 'ETIMEDOUT' : 'EUPSTREAM';
+    throw err;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message = data?.error?.description || data?.error?.message || `Razorpay request failed (${res.status})`;

@@ -1,11 +1,13 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
-import pool from './db.js';
+import pool, { closePool } from './db.js';
+import { logger } from './services/logger.js';
 import { requireAuth, requireUserAuth, optionalUserAuth, signToken, signUserToken } from './middleware/auth.js';
 import {
   createRazorpayOrder,
@@ -35,8 +37,10 @@ import {
 
 dotenv.config();
 
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
-  console.error('JWT_SECRET is missing or too short. Set a long random value in the server environment.');
+const IS_PROD = process.env.NODE_ENV === 'production';
+const minJwtLen = IS_PROD ? 32 : 16;
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < minJwtLen) {
+  logger.error('startup_invalid_jwt_secret', { minRequiredLength: minJwtLen, env: process.env.NODE_ENV || 'development' });
   process.exit(1);
 }
 
@@ -71,7 +75,7 @@ function clean(value, max = 255) {
 
 function generateOrderCode() {
   const stamp = Date.now().toString(36).toUpperCase();
-  const rand = crypto.randomBytes(2).toString('hex').toUpperCase();
+  const rand = crypto.randomBytes(4).toString('hex').toUpperCase();
   return `ELR-${stamp}-${rand}`;
 }
 
@@ -208,25 +212,35 @@ async function loadProducts({ includeInactive = false } = {}) {
 }
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: false, // JSON API; frontend sets its own CSP headers
+  })
+);
+
 /* ---------------------------------------------------------
- * CORS — explicit origins from env + Vercel preview domains
+ * CORS — strict allowlist in production; dev + Vercel preview allowed outside prod
  * ------------------------------------------------------- */
-const DEFAULT_ORIGINS = [
+const DEV_ORIGINS = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'https://eloraproject.vercel.app',
 ];
-const ALLOWED_ORIGINS = new Set(
-  [...DEFAULT_ORIGINS, ...(process.env.CORS_ORIGIN || '').split(',')].map((o) => o.trim()).filter(Boolean)
-);
+const envOrigins = (process.env.CORS_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean);
+const ALLOWED_ORIGINS = new Set(IS_PROD ? envOrigins : [...DEV_ORIGINS, ...envOrigins]);
+if (IS_PROD && ALLOWED_ORIGINS.size === 0) {
+  logger.warn('cors_empty_in_production', { hint: 'Set CORS_ORIGIN to your frontend origin (e.g. https://yourdomain.com).' });
+}
 app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
       if (ALLOWED_ORIGINS.has(origin)) return callback(null, true);
-      if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return callback(null, true);
+      if (!IS_PROD && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return callback(null, true);
       return callback(null, false);
     },
     credentials: false,
@@ -241,7 +255,23 @@ app.use(
     },
   })
 );
-app.use('/uploads', express.static(UPLOADS_DIR));
+
+// Prevent caching of sensitive account, admin, order, and payment responses.
+app.use(['/api/users', '/api/admin', '/api/orders', '/api/payments'], (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+app.use(
+  '/uploads',
+  express.static(UPLOADS_DIR, {
+    maxAge: '7d',
+    fallthrough: false,
+    setHeaders(res) {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
 
 const orderLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -271,6 +301,7 @@ const publicFormLimiter = rateLimit({
  * Health
  * ------------------------------------------------------- */
 app.get('/api/health', async (_req, res) => {
+  const env = process.env.NODE_ENV || 'development';
   const payments = {
     razorpayConfigured: isRazorpayConfigured(),
     mode: getRazorpayMode(),
@@ -278,9 +309,10 @@ app.get('/api/health', async (_req, res) => {
   };
   try {
     await pool.query('SELECT 1');
-    return res.json({ ok: true, db: 'up', payments, time: new Date().toISOString() });
+    return res.json({ ok: true, db: 'up', env, payments, time: new Date().toISOString() });
   } catch (err) {
-    return res.status(503).json({ ok: false, db: 'down', payments, error: err.code || 'DB_ERROR' });
+    logger.error('health_db_down', { code: err.code || 'DB_ERROR' });
+    return res.status(503).json({ ok: false, db: 'down', env, payments, error: err.code || 'DB_ERROR' });
   }
 });
 
@@ -297,9 +329,38 @@ app.get('/api/categories', async (_req, res, next) => {
   }
 });
 
-app.get('/api/products', async (_req, res, next) => {
+app.get('/api/products', async (req, res, next) => {
   try {
-    return res.json({ products: await loadProducts() });
+    res.setHeader('Cache-Control', 'public, max-age=30');
+    let list = await loadProducts();
+    const categoryFilter = String(req.query.category || '').trim().toLowerCase();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const sort = String(req.query.sort || '').trim();
+
+    if (categoryFilter && categoryFilter !== 'all') {
+      list = list.filter((p) => String(p.category || '').toLowerCase() === categoryFilter);
+    }
+    if (q) {
+      list = list.filter((p) =>
+        `${p.name} ${p.title} ${p.category} ${p.badge || ''} ${p.description || ''} ${p.sku || ''}`.toLowerCase().includes(q)
+      );
+    }
+    if (sort === 'price_asc') list.sort((a, b) => a.price - b.price);
+    else if (sort === 'price_desc') list.sort((a, b) => b.price - a.price);
+    else if (sort === 'rating') list.sort((a, b) => b.rating - a.rating || b.review_count - a.review_count);
+    else if (sort === 'newest') list.sort((a, b) => b.id - a.id);
+
+    const hasPaging = req.query.page !== undefined || req.query.limit !== undefined;
+    if (hasPaging) {
+      const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 24));
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / limit));
+      const slice = list.slice((page - 1) * limit, page * limit);
+      return res.json({ products: slice, pagination: { page, limit, total, totalPages } });
+    }
+
+    return res.json({ products: list });
   } catch (err) {
     return next(err);
   }
@@ -541,8 +602,11 @@ app.post('/api/orders', orderLimiter, optionalUserAuth, async (req, res, next) =
       }
     } catch (rzpErr) {
       await conn.rollback();
-      console.error('Razorpay order creation failed:', rzpErr?.message || rzpErr);
-      return res.status(502).json({ error: 'Payment gateway is not reachable. Please try again shortly.' });
+      logger.error('razorpay_order_create_failed', { orderCode, statusCode: rzpErr?.statusCode, code: rzpErr?.code });
+      const status = rzpErr?.statusCode === 504 ? 504 : 502;
+      return res.status(status).json({
+        error: status === 504 ? 'Payment gateway timed out. Please try again.' : 'Payment gateway is not reachable. Please try again shortly.',
+      });
     }
 
     const userId = req.user?.id || null;
@@ -665,6 +729,7 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
 
     const valid = verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
     if (!valid) {
+      logger.warn('payment_signature_invalid', { orderCode: order.order_code, razorpayOrderId });
       await markOrderPaymentFailed(order.id, { razorpayPaymentId }).catch(() => {});
       return res.status(400).json({ error: 'Payment signature verification failed.' });
     }
@@ -674,8 +739,13 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
     try {
       payment = await fetchRazorpayPayment(razorpayPaymentId);
     } catch (fetchErr) {
-      console.error('Razorpay payment fetch failed:', fetchErr?.message || fetchErr);
-      return res.status(502).json({ error: 'Could not confirm the payment with Razorpay. Please try again.' });
+      logger.error('razorpay_payment_fetch_failed', { orderCode: order.order_code, statusCode: fetchErr?.statusCode, code: fetchErr?.code });
+      const status = fetchErr?.statusCode === 504 ? 504 : 502;
+      return res.status(status).json({
+        error: status === 504
+          ? 'Payment confirmation timed out. Please try verifying again.'
+          : 'Could not confirm the payment with Razorpay. Please try again.',
+      });
     }
     const expectedPaise = Math.round(Number(order.amount) * 100);
     const expectedCurrency = String(order.currency || 'INR').toUpperCase();
@@ -688,6 +758,7 @@ app.post('/api/orders/verify', orderLimiter, async (req, res, next) => {
       actualCurrency !== expectedCurrency ||
       !statusOk
     ) {
+      logger.warn('payment_details_mismatch', { orderCode: order.order_code, expectedPaise, actualAmount: payment?.amount, actualCurrency, paymentStatus: payment?.status });
       await markOrderPaymentFailed(order.id, { razorpayPaymentId, rawPayload: payment || null }).catch(() => {});
       return res.status(400).json({ error: 'Payment details do not match this order.' });
     }
@@ -722,8 +793,8 @@ app.post('/api/orders/cancel', orderLimiter, async (req, res, next) => {
   }
 });
 
-// Public order receipt lookup (order code is random and unguessable).
-app.get('/api/orders/code/:orderCode', async (req, res, next) => {
+// Public order receipt lookup (order code is random and unguessable, rate limited).
+app.get('/api/orders/code/:orderCode', publicFormLimiter, async (req, res, next) => {
   try {
     const [rows] = await pool.query('SELECT id FROM orders WHERE order_code = ? LIMIT 1', [clean(req.params.orderCode, 40)]);
     if (!rows[0]) return res.status(404).json({ error: 'Order not found.' });
@@ -746,6 +817,7 @@ app.post('/api/payments/webhook', async (req, res) => {
     const signature = req.headers['x-razorpay-signature'];
     const raw = req.rawBody;
     if (!verifyRazorpayWebhookSignature(raw, signature)) {
+      logger.warn('webhook_invalid_signature');
       return res.status(400).json({ error: 'Invalid webhook signature.' });
     }
     const event = req.body?.event;
@@ -756,12 +828,15 @@ app.post('/api/payments/webhook', async (req, res) => {
     if (event === 'payment.captured' || event === 'order.paid') {
       if (!razorpayOrderId || !payment?.id) return res.json({ ok: true, ignored: true });
       const order = await findOrderByRazorpayOrderId(razorpayOrderId);
-      if (!order) return res.json({ ok: true, ignored: true });
+      if (!order) {
+        logger.info('webhook_order_not_found', { event, razorpayOrderId });
+        return res.json({ ok: true, ignored: true });
+      }
       const expectedPaise = Math.round(Number(order.amount) * 100);
       const expectedCurrency = String(order.currency || 'INR').toUpperCase();
       const actualCurrency = String(payment.currency || '').toUpperCase();
       if (Number(payment.amount) !== expectedPaise || actualCurrency !== expectedCurrency) {
-        console.error(`Webhook amount/currency mismatch for order ${order.order_code}`);
+        logger.warn('webhook_amount_currency_mismatch', { event, orderCode: order.order_code, expectedPaise, actualAmount: payment.amount, actualCurrency });
         return res.json({ ok: true, ignored: true });
       }
       const result = await markOrderPaid(order.id, {
@@ -769,6 +844,7 @@ app.post('/api/payments/webhook', async (req, res) => {
         method: payment.method || null,
         rawPayload: { event, payment },
       });
+      logger.info('webhook_order_paid', { event, orderCode: order.order_code, newlyPaid: result.newlyPaid });
       if (result.newlyPaid) sendConfirmation(order.id);
       return res.json({ ok: true, newlyPaid: result.newlyPaid });
     }
@@ -782,17 +858,18 @@ app.post('/api/payments/webhook', async (req, res) => {
         reason: payment?.error_description || null,
         rawPayload: { event, payment: payment || null },
       });
+      logger.info('webhook_payment_failed', { event, orderCode: order.order_code });
       return res.json({ ok: true });
     }
 
     return res.json({ ok: true, ignored: true });
   } catch (err) {
     if (err instanceof OrderError) {
-      console.error('Webhook order error:', err.message);
+      logger.error('webhook_order_error', { status: err.status, message: err.message });
       return res.status(200).json({ ok: false, error: err.message });
     }
-    console.error('Webhook error:', err);
-    return res.status(200).json({ ok: false });
+    logger.error('webhook_transient_error', { code: err?.code, message: err?.message });
+    return res.status(500).json({ ok: false, error: 'Temporary error processing webhook.' });
   }
 });
 
@@ -836,6 +913,7 @@ app.post('/api/users/login', authLimiter, async (req, res, next) => {
     const [rows] = await pool.query('SELECT id, name, email, phone, password_hash FROM users WHERE email = ? LIMIT 1', [email]);
     const user = rows[0];
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      logger.warn('user_login_failed', { reason: 'invalid_credentials' });
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
     const safeUser = { id: user.id, name: user.name, email: user.email, phone: user.phone || null };
@@ -1091,6 +1169,7 @@ app.post('/api/admin/login', authLimiter, async (req, res, next) => {
     const [rows] = await pool.query('SELECT id, email, password_hash FROM admin WHERE LOWER(email) = ? LIMIT 1', [email]);
     const admin = rows[0];
     if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      logger.warn('admin_login_failed', { reason: 'invalid_credentials' });
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
     return res.json({ token: signToken(admin), admin: { id: admin.id, email: admin.email } });
@@ -1833,12 +1912,19 @@ app.put('/api/admin/content/general/:slot', requireAuth, upload.single('image'),
 // 404 for unknown API routes
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
 
-app.use((err, _req, res, _next) => {
-  console.error(err);
+app.use((err, req, res, _next) => {
   const code = err.code || '';
   const isDbDown = ['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'PROTOCOL_CONNECTION_LOST'].includes(code);
+  const status = err.status || 500;
+  logger.error('api_error', {
+    method: req?.method,
+    path: req?.path,
+    status: isDbDown ? 503 : status,
+    code: code || undefined,
+    message: err.message,
+  });
   if (isDbDown) {
-    return res.status(503).json({ error: 'Database is not reachable. Check that MySQL is running and the DB settings in server/.env are correct.' });
+    return res.status(503).json({ error: 'Database is temporarily unavailable. Please try again shortly.' });
   }
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ error: 'Image is too large. Maximum size is 5 MB.' });
@@ -1846,14 +1932,38 @@ app.use((err, _req, res, _next) => {
   if (err.name === 'MulterError' || err.message === 'Only JPG, PNG, and WEBP images are allowed.') {
     return res.status(400).json({ error: err.message });
   }
-  return res.status(err.status || 500).json({ error: err.message || 'Server error.' });
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request payload is too large.' });
+  }
+  if (status >= 500 && IS_PROD) {
+    return res.status(status).json({ error: 'An unexpected server error occurred.' });
+  }
+  return res.status(status).json({ error: err.message || 'Server error.' });
 });
 
 const port = Number(process.env.PORT) || 4000;
-app.listen(port, '0.0.0.0', () => {
-  const mode = getRazorpayMode();
-  const rzpStatus = isRazorpayConfigured()
-    ? `Razorpay configured (${mode || 'custom'} mode${isRazorpayWebhookConfigured() ? ', webhook ready' : ', webhook secret missing'})`
-    : 'Razorpay not configured — payment endpoints disabled (503)';
-  console.log(`ELARA API running on http://0.0.0.0:${port} · ${rzpStatus}`);
+const server = app.listen(port, '0.0.0.0', () => {
+  logger.info('server_started', {
+    port,
+    env: process.env.NODE_ENV || 'development',
+    razorpayConfigured: isRazorpayConfigured(),
+    razorpayMode: getRazorpayMode(),
+    webhookConfigured: isRazorpayWebhookConfigured(),
+  });
 });
+
+function shutdown(signal) {
+  logger.info('server_shutdown_start', { signal });
+  server.close(async () => {
+    try {
+      await closePool();
+    } catch {
+      // ignore close errors during exit
+    }
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

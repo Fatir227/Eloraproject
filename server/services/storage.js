@@ -51,6 +51,7 @@ async function uploadToCloudinary(file) {
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/upload`, {
     method: 'POST',
+    signal: AbortSignal.timeout(15000),
     body: form,
   });
   const data = await res.json().catch(() => ({}));
@@ -70,9 +71,13 @@ export async function saveUpload(file) {
     const { url, publicId } = await uploadToCloudinary(file);
     return { url, storage: 'cloudinary', publicId };
   }
-  const ext = path.extname(file.originalname || '').toLowerCase();
-  const safeExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext) ? ext : '.jpg';
-  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${safeExt}`;
+  const mimeToExt = {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+  };
+  const safeExt = mimeToExt[file.mimetype] || '.jpg';
+  const filename = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${safeExt}`;
   fs.writeFileSync(path.join(UPLOADS_DIR, filename), file.buffer);
   return { url: `/uploads/${filename}`, storage: 'local', publicId: null };
 }
@@ -98,6 +103,7 @@ export async function deleteUpload(imageUrl) {
     form.append('signature', signature);
     await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/destroy`, {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       body: form,
     }).catch(() => {});
     return;
