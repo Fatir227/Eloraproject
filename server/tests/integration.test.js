@@ -105,7 +105,15 @@ const mockServer = http.createServer((req, res) => {
     }
     const payMatch = req.url.match(/^\/v1\/payments\/([^/?]+)/);
     if (req.method === 'GET' && payMatch) {
-      const p = mockPayments.get(decodeURIComponent(payMatch[1]));
+      const pid = decodeURIComponent(payMatch[1]);
+      if (pid.startsWith('pay_timeout_')) {
+        // Simulate a slow upstream Razorpay API response to test timeout handling.
+        setTimeout(() => {
+          if (!res.writableEnded) send(504, { error: { description: 'timeout' } });
+        }, 1200);
+        return;
+      }
+      const p = mockPayments.get(pid);
       if (!p) return send(404, { error: { code: 'BAD_REQUEST_ERROR', description: 'payment not found' } });
       return send(200, p);
     }
@@ -147,6 +155,7 @@ async function main() {
       RAZORPAY_KEY_SECRET: KEY_SECRET,
       RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET,
       RAZORPAY_API_URL: MOCK_BASE,
+      RAZORPAY_TIMEOUT_MS: '500',
       JWT_SECRET: process.env.JWT_SECRET || 'integration-test-secret-value-1234567890',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -184,11 +193,14 @@ async function main() {
     console.log('\nCatalogue / public API');
     const health = await api('GET', '/api/health');
     check('health returns db up', health.status === 200 && health.json?.db === 'up');
-    check('health reports razorpay configured in test mode without exposing keys', health.json?.payments?.razorpayConfigured === true && health.json?.payments?.mode === 'test' && health.json?.payments?.webhookConfigured === true && !JSON.stringify(health.json || {}).includes(KEY_SECRET));
+    check('health reports razorpay configured in test mode without exposing keys', health.json?.payments?.razorpayConfigured === true && health.json?.payments?.mode === 'test' && health.json?.payments?.webhookConfigured === true && Boolean(health.json?.env) && !JSON.stringify(health.json || {}).includes(KEY_SECRET));
+    check('helmet security headers present and x-powered-by removed', health.headers.get('x-content-type-options') === 'nosniff' && !health.headers.get('x-powered-by'));
 
     const productsRes = await api('GET', '/api/products');
     const products = productsRes.json?.products || [];
     check('GET /api/products returns catalogue', productsRes.status === 200 && products.length >= 8, `count=${products.length}`);
+    const pagedRes = await api('GET', '/api/products?page=1&limit=3');
+    check('GET /api/products supports server-side pagination', pagedRes.status === 200 && pagedRes.json?.products?.length === 3 && pagedRes.json?.pagination?.page === 1 && pagedRes.json?.pagination?.total >= 8 && pagedRes.headers.get('cache-control')?.includes('max-age=30'));
     const nazara = products.find((p) => p.slug === 'nazara-evil-eye-drops');
     check('product slug matches storefront URL', Boolean(nazara));
     check('product includes variants with stock', Array.isArray(nazara?.variants) && nazara.variants.length === 2);
@@ -238,7 +250,7 @@ async function main() {
     check('password stored as bcrypt hash (not plaintext)', pwRow?.password_hash?.startsWith('$2') && pwRow.password_hash !== TEST_PASSWORD);
 
     const me = await api('GET', '/api/users/me', { token: userToken });
-    check('GET /api/users/me works', me.status === 200 && me.json?.user?.email === TEST_EMAIL);
+    check('GET /api/users/me works with no-store header', me.status === 200 && me.json?.user?.email === TEST_EMAIL && me.headers.get('cache-control') === 'no-store');
     const noAuth = await api('GET', '/api/users/me');
     check('GET /api/users/me without token returns 401', noAuth.status === 401);
 
@@ -421,6 +433,13 @@ async function main() {
     });
     const [[stockAgain]] = await db.query('SELECT stock FROM product_variants WHERE id = ?', [taraVariant.id]);
     check('repeat verify is idempotent (no double stock decrement)', verifyAgain.status === 200 && Number(stockAgain.stock) === Number(stockAfter3.stock));
+
+    // 3b) Network timeout during payment verification -> 504 without modifying order/stock.
+    const payTimeout = `pay_timeout_${RUN_ID}`;
+    const timeoutRes = await api('POST', '/api/orders/verify', {
+      body: { razorpay_order_id: order2.razorpayOrderId, razorpay_payment_id: payTimeout, razorpay_signature: signPayment(order2.razorpayOrderId, payTimeout) },
+    });
+    check('verify handles upstream Razorpay timeout with 504', timeoutRes.status === 504, `status=${timeoutRes.status}`);
 
     const payDup = `pay_ok_${RUN_ID}_2`;
     await fetch(`${MOCK_BASE}/__register`, {
@@ -692,6 +711,43 @@ async function main() {
       check('POST /api/payments/webhook returns 503 when webhook secret missing', nkWh.status === 503);
     } finally {
       noKeyChild.kill();
+    }
+
+    /* ---------- Production CORS strict allowlist ---------- */
+    console.log('\nProduction CORS allowlist');
+    const PROD_PORT = 4102;
+    const prodChild = spawn(process.execPath, ['server.js'], {
+      cwd: SERVER_DIR,
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        PORT: String(PROD_PORT),
+        CORS_ORIGIN: 'https://yourdomain.com',
+        JWT_SECRET: 'production-test-secret-with-32-plus-characters-1234',
+        RAZORPAY_KEY_ID: '',
+        RAZORPAY_KEY_SECRET: '',
+        RAZORPAY_WEBHOOK_SECRET: '',
+      },
+      stdio: 'ignore',
+    });
+    try {
+      let upProd = false;
+      for (let i = 0; i < 40; i += 1) {
+        try {
+          const r = await fetch(`http://127.0.0.1:${PROD_PORT}/api/health`);
+          if (r.ok) { upProd = true; break; }
+        } catch {}
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      check('production mode server starts cleanly', upProd);
+      const allowedOrigin = await fetch(`http://127.0.0.1:${PROD_PORT}/api/health`, { headers: { Origin: 'https://yourdomain.com' } });
+      check('production CORS allows configured CORS_ORIGIN', allowedOrigin.headers.get('access-control-allow-origin') === 'https://yourdomain.com');
+      const blockedVercel = await fetch(`http://127.0.0.1:${PROD_PORT}/api/health`, { headers: { Origin: 'https://random-preview.vercel.app' } });
+      check('production CORS blocks wildcard vercel preview origin', !blockedVercel.headers.get('access-control-allow-origin'));
+      const blockedLocal = await fetch(`http://127.0.0.1:${PROD_PORT}/api/health`, { headers: { Origin: 'http://localhost:5173' } });
+      check('production CORS blocks localhost when not listed', !blockedLocal.headers.get('access-control-allow-origin'));
+    } finally {
+      prodChild.kill();
     }
 
     /* ---------- Unknown API route ---------- */

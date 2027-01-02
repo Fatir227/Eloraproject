@@ -116,6 +116,12 @@ export async function migrate({ quiet = false } = {}) {
   await ensureColumn('coupons', 'min_subtotal', 'DECIMAL(10, 2) NOT NULL DEFAULT 0.00');
   await ensureColumn('coupons', 'max_discount', 'DECIMAL(10, 2) DEFAULT NULL');
 
+  // Performance indexes for 500+ products, admin dashboard, and moderation queries.
+  await ensureIndex('products', 'idx_products_active_cat', 'INDEX idx_products_active_cat (active, category_id)');
+  await ensureIndex('orders', 'idx_orders_pay_created', 'INDEX idx_orders_pay_created (payment_status, created_at)');
+  await ensureIndex('orders', 'idx_orders_status', 'INDEX idx_orders_status (status)');
+  await ensureIndex('reviews', 'idx_reviews_approved_prod', 'INDEX idx_reviews_approved_prod (approved, product_id)');
+
   // Any remaining CREATE TABLE statements (safety for schema additions).
   for (const sql of statements) {
     if (!/^CREATE TABLE/i.test(sql)) await pool.query(sql);
